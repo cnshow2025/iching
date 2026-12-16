@@ -147,6 +147,9 @@ select{width:auto}
 .hist .d{font-size:13px; color:var(--ink3)}
 .link{color:var(--red2); text-decoration:underline; text-underline-offset:3px; background:none; border:0; padding:0; font-family:inherit}
 .navgua{display:flex; justify-content:space-between; gap:8px; margin-top:22px; flex-wrap:wrap}
+ruby{ruby-position:over}
+rt{font-size:.54em; color:var(--red2); font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif; letter-spacing:0; font-weight:400; user-select:none}
+.orig,.xiao{line-height:2.35}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -219,6 +222,28 @@ const store={
 function today(){const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtTime(t){const d=new Date(t); return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 
+/* ---------- 注音 ---------- */
+const NAME_ZY={乾:'ㄑㄧㄢˊ',坤:'ㄎㄨㄣ',屯:'ㄓㄨㄣ',蒙:'ㄇㄥˊ',需:'ㄒㄩ',訟:'ㄙㄨㄥˋ',師:'ㄕ',比:'ㄅㄧˋ',小畜:'ㄒㄧㄠˇ ㄒㄩˋ',履:'ㄌㄩˇ',泰:'ㄊㄞˋ',否:'ㄆㄧˇ',同人:'ㄊㄨㄥˊ ㄖㄣˊ',大有:'ㄉㄚˋ ㄧㄡˇ',謙:'ㄑㄧㄢ',豫:'ㄩˋ',隨:'ㄙㄨㄟˊ',蠱:'ㄍㄨˇ',臨:'ㄌㄧㄣˊ',觀:'ㄍㄨㄢ',噬嗑:'ㄕˋ ㄏㄜˊ',賁:'ㄅㄧˋ',剝:'ㄅㄛ',復:'ㄈㄨˋ',无妄:'ㄨˊ ㄨㄤˋ',大畜:'ㄉㄚˋ ㄒㄩˋ',頤:'ㄧˊ',大過:'ㄉㄚˋ ㄍㄨㄛˋ',坎:'ㄎㄢˇ',離:'ㄌㄧˊ',咸:'ㄒㄧㄢˊ',恆:'ㄏㄥˊ',遯:'ㄉㄨㄣˋ',大壯:'ㄉㄚˋ ㄓㄨㄤˋ',晉:'ㄐㄧㄣˋ',明夷:'ㄇㄧㄥˊ ㄧˊ',家人:'ㄐㄧㄚ ㄖㄣˊ',睽:'ㄎㄨㄟˊ',蹇:'ㄐㄧㄢˇ',解:'ㄐㄧㄝˇ',損:'ㄙㄨㄣˇ',益:'ㄧˋ',夬:'ㄍㄨㄞˋ',姤:'ㄍㄡˋ',萃:'ㄘㄨㄟˋ',升:'ㄕㄥ',困:'ㄎㄨㄣˋ',井:'ㄐㄧㄥˇ',革:'ㄍㄜˊ',鼎:'ㄉㄧㄥˇ',震:'ㄓㄣˋ',艮:'ㄍㄣˋ',漸:'ㄐㄧㄢˋ',歸妹:'ㄍㄨㄟ ㄇㄟˋ',豐:'ㄈㄥ',旅:'ㄌㄩˇ',巽:'ㄒㄩㄣˋ',兌:'ㄉㄨㄟˋ',渙:'ㄏㄨㄢˋ',節:'ㄐㄧㄝˊ',中孚:'ㄓㄨㄥ ㄈㄨˊ',小過:'ㄒㄧㄠˇ ㄍㄨㄛˋ',既濟:'ㄐㄧˋ ㄐㄧˋ',未濟:'ㄨㄟˋ ㄐㄧˋ'};
+const CH_ZY={};
+('牝ㄆㄧㄣˋ 邅ㄓㄢ 媾ㄍㄡˋ 桎ㄓˋ 梏ㄍㄨˋ 瀆ㄉㄨˊ 筮ㄕˋ 逋ㄅㄨ 眚ㄕㄥˇ 鞶ㄆㄢˊ 褫ㄔˇ 臧ㄗㄤ 缶ㄈㄡˇ 攣ㄌㄩㄢˊ 咥ㄉㄧㄝˊ 眇ㄇㄧㄠˇ 跛ㄅㄛˇ 愬ㄙㄨㄛˋ 夬ㄍㄨㄞˋ 茹ㄖㄨˊ 彙ㄏㄨㄟˋ 陂ㄆㄛ 隍ㄏㄨㄤˊ 祉ㄓˇ 疇ㄔㄡˊ 苞ㄅㄠ 咷ㄊㄠˊ 墉ㄩㄥ 莽ㄇㄤˇ 晢ㄓㄜˊ 裒ㄆㄡˊ 撝ㄏㄨㄟ 盱ㄒㄩ 盍ㄏㄜˊ 簪ㄗㄢ 忒ㄊㄜˋ 渝ㄩˊ 蠱ㄍㄨˇ 盥ㄍㄨㄢˋ 顒ㄩㄥˊ 闚ㄎㄨㄟ 噬ㄕˋ 嗑ㄏㄜˊ 屨ㄐㄩˋ 腊ㄒㄧˊ 胏ㄗˇ 敕ㄔˋ 賁ㄅㄧˋ 皤ㄆㄛˊ 翰ㄏㄢˋ 戔ㄐㄧㄢ 蔑ㄇㄧㄝˋ 菑ㄗ 畬ㄩˊ 豶ㄈㄣˊ 牿ㄍㄨˋ 輹ㄈㄨˋ 衢ㄑㄩˊ 頤ㄧˊ 眈ㄉㄢ 橈ㄋㄠˊ 稊ㄊㄧˊ 藉ㄐㄧㄝˋ 窞ㄉㄢˋ 洊ㄐㄧㄢˋ 樽ㄗㄨㄣ 簋ㄍㄨㄟˇ 牖ㄧㄡˇ 徽ㄏㄨㄟ 纆ㄇㄛˋ 寘ㄓˋ 昃ㄗㄜˋ 耋ㄉㄧㄝˊ 沱ㄊㄨㄛˊ 腓ㄈㄟˊ 脢ㄇㄟˊ 憧ㄔㄨㄥ 滕ㄊㄥˊ 浚ㄐㄩㄣˋ 遯ㄉㄨㄣˋ 羝ㄉㄧ 藩ㄈㄢ 羸ㄌㄟˊ 鼫ㄕˊ 莅ㄌㄧˋ 嗃ㄏㄜˋ 饋ㄎㄨㄟˋ 睽ㄎㄨㄟˊ 掣ㄔㄜˋ 劓ㄧˋ 蹇ㄐㄧㄢˇ 隼ㄙㄨㄣˇ 坼ㄔㄜˋ 宥ㄧㄡˋ 遄ㄔㄨㄢˊ 曷ㄏㄜˊ 窒ㄓˋ 忿ㄈㄣˋ 頄ㄑㄧㄡˊ 莧ㄒㄧㄢˋ 慍ㄩㄣˋ 姤ㄍㄡˋ 柅ㄋㄧˇ 蹢ㄓˊ 躅ㄓㄨˊ 杞ㄑㄧˇ 隕ㄩㄣˇ 萃ㄘㄨㄟˋ 禴ㄩㄝˋ 齎ㄐㄧ 咨ㄗ 洟ㄧˊ 揜ㄧㄢˇ 覿ㄉㄧˊ 紱ㄈㄨˊ 蒺ㄐㄧˊ 藜ㄌㄧˊ 刖ㄩㄝˋ 藟ㄌㄟˇ 臲ㄋㄧㄝˋ 卼ㄨˋ 汔ㄑㄧˋ 繘ㄐㄩˊ 甃ㄓㄡˋ 渫ㄒㄧㄝˋ 惻ㄘㄜˋ 冽ㄌㄧㄝˋ 鮒ㄈㄨˋ 甕ㄨㄥˋ 鞏ㄍㄨㄥˇ 蔚ㄨㄟˋ 餗ㄙㄨˋ 渥ㄨㄛˋ 鉉ㄒㄩㄢˋ 飪ㄖㄣˋ 虩ㄒㄧˋ 匕ㄅㄧˇ 鬯ㄔㄤˋ 躋ㄐㄧ 矍ㄐㄩㄝˊ 艮ㄍㄣˋ 夤ㄧㄣˊ 衎ㄎㄢˋ 桷ㄐㄩㄝˊ 娣ㄉㄧˋ 愆ㄑㄧㄢ 袂ㄇㄟˋ 刲ㄎㄨㄟ 蔀ㄅㄨˋ 沬ㄇㄟˋ 肱ㄍㄨㄥ 闃ㄑㄩˋ 巽ㄒㄩㄣˋ 兌ㄉㄨㄟˋ 渙ㄏㄨㄢˋ 逖ㄊㄧˋ 孚ㄈㄨˊ 豚ㄊㄨㄣˊ 靡ㄇㄧˊ 弋ㄧˋ 戕ㄑㄧㄤ 繻ㄒㄩ 袽ㄖㄨˊ 茀ㄈㄨˊ 濡ㄖㄨˊ 曳ㄧˋ 磐ㄆㄢˊ 桓ㄏㄨㄢˊ 屯ㄓㄨㄣ 畜ㄒㄩˋ 否ㄆㄧˇ 輻ㄈㄨˊ 輿ㄩˊ 亢ㄎㄤˋ 惕ㄊㄧˋ 括ㄍㄨㄚ 囊ㄋㄤˊ 裳ㄔㄤˊ 虞ㄩˊ 吝ㄌㄧㄣˋ 寇ㄎㄡˋ 漣ㄌㄧㄢˊ 禦ㄩˋ 恤ㄒㄩˋ 翩ㄆㄧㄢ 祐ㄧㄡˋ 彭ㄆㄤˊ 遏ㄜˋ 薦ㄐㄧㄢˋ 裕ㄩˋ 膚ㄈㄨ 趾ㄓˇ 廬ㄌㄨˊ 碩ㄕㄨㄛˋ 穫ㄏㄨㄛˋ 拂ㄈㄨˊ 嗟ㄐㄧㄝ 拇ㄇㄨˇ 頰ㄐㄧㄚˊ 摧ㄘㄨㄟ 狩ㄕㄡˋ 箕ㄐㄧ 晦ㄏㄨㄟˋ 嘻ㄒㄧ 弧ㄏㄨˊ 悖ㄅㄟˋ 赦ㄕㄜˋ 酌ㄓㄨㄛˊ 圭ㄍㄨㄟ 臀ㄊㄨㄣˊ 誥ㄍㄠˋ 戎ㄖㄨㄥˊ 涕ㄊㄧˋ 冥ㄇㄧㄥˊ 岐ㄑㄧˊ 敝ㄅㄧˋ 雉ㄓˋ 鴻ㄏㄨㄥˊ 筐ㄎㄨㄤ 瑣ㄙㄨㄛˇ 妣ㄅㄧˇ 暉ㄏㄨㄟ 咎ㄐㄧㄡˋ').split(' ').forEach(t=>{CH_ZY[t[0]]=t.slice(1);});
+/* 多音字：詞組→[字的位置, 讀音] */
+const PH_ZY=[['輿說輻',1,'ㄊㄨㄛ'],['輿說輹',1,'ㄊㄨㄛ'],['用說桎梏',1,'ㄊㄨㄛ'],['莫之勝說',3,'ㄊㄨㄛ'],['後說之弧',1,'ㄊㄨㄛ'],['滕口說',2,'ㄕㄨㄛ'],
+['用亨于',1,'ㄒㄧㄤˇ'],['亨飪',0,'ㄆㄥ'],['聖人亨以',2,'ㄆㄥ'],['大亨以養',1,'ㄆㄥ'],['王假',1,'ㄍㄜˊ'],['知矣哉',0,'ㄓˋ'],['知臨',0,'ㄓˋ'],
+['見龍',0,'ㄒㄧㄢˋ'],['何校',0,'ㄏㄜˋ'],['何校',1,'ㄐㄧㄠˋ'],['屨校',1,'ㄐㄧㄠˋ'],['何天之衢',0,'ㄏㄜˋ'],['惡盈',0,'ㄨˋ'],['不惡而嚴',1,'ㄨˋ'],
+['作樂',1,'ㄩㄝˋ'],['宴樂',1,'ㄌㄜˋ'],['啞啞',0,'ㄜˋ'],['啞啞',1,'ㄜˋ'],['號咷',0,'ㄏㄠˊ'],['比之',0,'ㄅㄧˋ'],['顯比',1,'ㄅㄧˋ'],['外比',1,'ㄅㄧˋ'],
+['乾乾',0,'ㄑㄧㄢˊ'],['乾乾',1,'ㄑㄧㄢˊ'],['乾胏',0,'ㄍㄢ'],['乾肉',0,'ㄍㄢ'],['取女',0,'ㄑㄩˋ'],['咎',0,'']];
+function zy(text){
+  const cs=Array.from(String(text||'')), s=cs.join(''), r=new Array(cs.length);
+  for(const [ph,off,rd] of PH_ZY){let i=-1; while((i=s.indexOf(ph,i+1))>=0) r[i+off]=rd;}
+  let h='', seen={};
+  cs.forEach((c,i)=>{
+    let rd=r[i]; if(rd===undefined){ if(c==='說') rd='ㄩㄝˋ'; else rd=CH_ZY[c]; }
+    h+=rd?'<ruby>'+c+'<rt>'+rd+'</rt></ruby>':esc(c);
+  });
+  return h;
+}
+function nameZY(g){const rd=(NAME_ZY[g.name]||'').split(' '); return Array.from(g.name).map((c,i)=>rd[i]?'<ruby>'+c+'<rt>'+rd[i]+'</rt></ruby>':c).join('');}
+
 /* 卦畫：bin 由下而上；moving 為動爻索引陣列 */
 function hexHTML(bin,cls,moving){
   let h='<span class="hex '+(cls||'')+'">';
@@ -273,13 +298,13 @@ function todayHTML(){
   const g=GUAS[d.n-1];
   return '<section class="scroll"><h2 class="title">今日之卦</h2><p class="center muted">'+t+'</p>'+
     guaHead(g)+
-    '<p class="orig center">'+esc(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>'+
+    '<p class="orig center">'+zy(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>'+
     '<div class="tipbox"><b>今日提醒</b><br>'+esc(g.tip)+'</div>'+
     '<p class="center"><button class="btn" data-gua="'+g.n+'">細讀此卦</button></p></section>';
 }
 function guaHead(g,moving){
   return '<div class="guahead">'+hexHTML(g.bin,'',moving)+
-    '<div><div class="nm">'+esc(g.name)+'</div><div class="sub">第 '+g.n+' 卦・'+esc(g.full)+'</div>'+
+    '<div><div class="nm">'+nameZY(g)+'</div><div class="sub">第 '+g.n+' 卦・'+esc(g.full)+'</div>'+
     '<div class="sub">上卦 '+g.up+'（'+NAT[g.up]+'）　下卦 '+g.lo+'（'+NAT[g.lo]+'）</div></div></div>';
 }
 
@@ -314,13 +339,13 @@ function askHTML(){
 function resultHTML(r){
   const g=GUAS[r.n-1], mv=r.moving||[], z=r.zn?GUAS[r.zn-1]:null;
   let h=r.q?'<p class="center"><span class="tag">所問</span>'+esc(r.q)+'</p>':'';
-  h+='<div class="pair"><div class="one"><div class="lbl">本卦</div>'+hexHTML(g.bin,'m',mv)+'<div class="gn">'+esc(g.name)+'</div><div class="lbl">'+esc(g.full)+'</div></div>';
-  if(z) h+='<div class="arrow">→</div><div class="one"><div class="lbl">之卦</div>'+hexHTML(z.bin,'m')+'<div class="gn">'+esc(z.name)+'</div><div class="lbl">'+esc(z.full)+'</div></div>';
+  h+='<div class="pair"><div class="one"><div class="lbl">本卦</div>'+hexHTML(g.bin,'m',mv)+'<div class="gn">'+nameZY(g)+'</div><div class="lbl">'+esc(g.full)+'</div></div>';
+  if(z) h+='<div class="arrow">→</div><div class="one"><div class="lbl">之卦</div>'+hexHTML(z.bin,'m')+'<div class="gn">'+nameZY(z)+'</div><div class="lbl">'+esc(z.full)+'</div></div>';
   h+='</div>';
   if(r.lines) h+='<div class="tipbox"><b>怎麼看</b><br>'+esc(readingRule(g,mv,z))+'</div>';
-  h+='<p class="orig center">'+esc(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>';
-  mv.forEach(i=>{const y=g.yao[i]; h+='<div class="yaoitem mv"><div class="orig">'+esc(y.t)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
-  if(mv.length===6&&g.yong) h+='<div class="yaoitem mv"><div class="orig">'+esc(g.yong.t)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
+  h+='<p class="orig center">'+zy(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>';
+  mv.forEach(i=>{const y=g.yao[i]; h+='<div class="yaoitem mv"><div class="orig">'+zy(y.t)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
+  if(mv.length===6&&g.yong) h+='<div class="yaoitem mv"><div class="orig">'+zy(g.yong.t)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
   h+='<div class="tipbox"><b>遇事提醒</b><br>'+esc(g.tip)+'</div>';
   h+='<div class="row"><button class="btn" data-gua="'+g.n+'" data-mv="'+mv.join(',')+'" data-zn="'+(r.zn||'')+'">細讀本卦</button>';
   if(z) h+='<button class="btn ghost" data-gua="'+z.n+'">讀之卦 '+esc(z.name)+'</button>';
@@ -341,13 +366,13 @@ function gridHTML(){
   const f=listFilter, q=f.q.trim();
   const arr=GUAS.filter(g=>g&&(!f.up||g.up===f.up)&&(!f.lo||g.lo===f.lo)&&(!q||g.name.includes(q)||g.full.includes(q)||String(g.n)===q));
   if(!arr.length) return '<p class="muted" style="grid-column:1/-1">找不到符合的卦。</p>';
-  return arr.map(g=>'<button class="cell" data-gua="'+g.n+'" title="'+esc(g.full)+'"><span class="no">'+g.n+'</span>'+hexHTML(g.bin,'s')+'<span class="cn">'+esc(g.name)+'</span></button>').join('');
+  return arr.map(g=>'<button class="cell" data-gua="'+g.n+'" title="'+esc(g.full)+'"><span class="no">'+g.n+'</span>'+hexHTML(g.bin,'s')+'<span class="cn">'+nameZY(g)+'</span></button>').join('');
 }
 
 /* 細讀 */
 function detailHTML(d){
   const g=GUAS[d.n-1], mv=d.moving||[];
-  const P=(o,b)=>'<p class="orig">'+esc(o)+'</p><p class="plain">'+esc(b)+'</p>';
+  const P=(o,b)=>'<p class="orig">'+zy(o)+'</p><p class="plain">'+esc(b)+'</p>';
   const cuo=BYBIN[flip(g.bin,[0,1,2,3,4,5])], zong=BYBIN[g.bin.split('').reverse().join('')];
   const hu=BYBIN[g.bin.slice(1,4)+g.bin.slice(2,5)];
   let h='<section class="scroll"><p><button class="link" data-act="back">← 返回</button></p>'+guaHead(g,mv);
@@ -358,8 +383,8 @@ function detailHTML(d){
      '<h3>大象傳</h3>'+P(g.xiang,g.xiangB)+
      '<h3>六爻</h3><p class="muted">由下而上：初爻為事之始，上爻為事之終。</p>';
   g.yao.forEach((y,i)=>{h+='<div class="yaoitem'+(mv.includes(i)?' mv':'')+'">'+(mv.includes(i)?'<span class="tag">動爻</span>':'')+
-    '<div class="orig">'+esc(y.t)+'</div><div class="xiao">象曰：'+esc(y.x)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
-  if(g.yong) h+='<div class="yaoitem"><div class="orig">'+esc(g.yong.t)+'</div><div class="xiao">象曰：'+esc(g.yong.x)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
+    '<div class="orig">'+zy(y.t)+'</div><div class="xiao">象曰：'+zy(y.x)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
+  if(g.yong) h+='<div class="yaoitem"><div class="orig">'+zy(g.yong.t)+'</div><div class="xiao">象曰：'+zy(g.yong.x)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
   h+='<h3>名家心得</h3>'+g.xin.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
      '<p class="muted">以上為融匯王弼、孔穎達、程頤、朱熹、王夫之等歷代注家觀點後的白話整理，非逐字引文。</p>'+
      '<h3>相關的卦</h3><p>'+
