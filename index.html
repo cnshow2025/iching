@@ -262,7 +262,6 @@ function hexHTML(bin,cls,moving){
   return h+'</span>';
 }
 function flip(bin,idxs){return bin.split('').map((c,i)=>idxs.includes(i)?(c==='1'?'0':'1'):c).join('');}
-function dailyN(date){let h=2166136261; const k='yi64-'+date; for(let i=0;i<k.length;i++){h^=k.charCodeAt(i); h=Math.imul(h,16777619);} h^=h>>>15; h=Math.imul(h,2246822507); h^=h>>>13; return (h>>>0)%64+1;}
 function addHist(rec){const h=store.get('yi.hist',[]); h.unshift(rec); store.set('yi.hist',h.slice(0,300));}
 
 /* 動爻斷法（依朱熹《易學啟蒙》通行說法） */
@@ -300,10 +299,10 @@ function todayHTML(){
   if(!d||d.date!==t){
     return '<section class="scroll center"><h2 class="title">每日一卦</h2>'+
       '<p>靜心片刻，想一想今天要面對的事，然後抽出今日之卦。</p>'+
-      '<p class="muted">'+t+'　每日一卦，當日不變，各裝置相同。</p>'+
+      '<p class="muted">'+t+'　每日只抽一次，當日不變。</p>'+
       '<p style="margin:22px 0"><button class="btn" data-act="daily">抽今日之卦</button></p></section>';
   }
-  const g=GUAS[dailyN(t)-1];
+  const g=GUAS[d.n-1];
   return '<section class="scroll"><h2 class="title">今日之卦</h2><p class="center muted">'+t+'</p>'+
     guaHead(g)+
     '<p class="orig center">'+zy(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>'+
@@ -434,7 +433,7 @@ main.addEventListener('click',e=>{
     return;
   }
   const a=b.dataset.act;
-  if(a==='daily'){const n=dailyN(today()); store.set('yi.daily',{date:today(),n}); addHist({t:Date.now(),type:'每日',q:'',n,moving:[],zn:null}); render();}
+  if(a==='daily'){const n=rnd(64)+1; store.set('yi.daily',{date:today(),n}); addHist({t:Date.now(),type:'每日',q:'',n,moving:[],zn:null}); render();}
   else if(a==='back'){detail=detail.from||null; render(); window.scrollTo(0,0);}
   else if(a==='reset'){askState=null; render();}
   else if(a==='one'){keepQ(); const n=rnd(64)+1; const r={t:Date.now(),type:'問事',q:askState.q,n,moving:[],zn:null}; addHist(r); askState.done=r; render();}
