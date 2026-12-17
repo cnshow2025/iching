@@ -204,6 +204,9 @@ function GUA(txt){
     else if(k==='醒'){g.tip=v;}
   }
 }
+function STORY(txt){
+  for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const p=s.split('|'); const g=GUAS[+p[0]-1]; if(g) g.story={title:p[1],text:p[2]};}
+}
 </script>
 <script src="data/g1.js"></script>
 <script src="data/g2.js"></script>
@@ -213,6 +216,7 @@ function GUA(txt){
 <script src="data/g6.js"></script>
 <script src="data/g7.js"></script>
 <script src="data/g8.js"></script>
+<script src="data/story.js"></script>
 <script>
 /* ---------- 工具 ---------- */
 const $=s=>document.querySelector(s);
@@ -258,6 +262,7 @@ function hexHTML(bin,cls,moving){
   return h+'</span>';
 }
 function flip(bin,idxs){return bin.split('').map((c,i)=>idxs.includes(i)?(c==='1'?'0':'1'):c).join('');}
+function dailyN(date){let h=2166136261; const k='yi64-'+date; for(let i=0;i<k.length;i++){h^=k.charCodeAt(i); h=Math.imul(h,16777619);} h^=h>>>15; h=Math.imul(h,2246822507); h^=h>>>13; return (h>>>0)%64+1;}
 function addHist(rec){const h=store.get('yi.hist',[]); h.unshift(rec); store.set('yi.hist',h.slice(0,300));}
 
 /* 動爻斷法（依朱熹《易學啟蒙》通行說法） */
@@ -295,10 +300,10 @@ function todayHTML(){
   if(!d||d.date!==t){
     return '<section class="scroll center"><h2 class="title">每日一卦</h2>'+
       '<p>靜心片刻，想一想今天要面對的事，然後抽出今日之卦。</p>'+
-      '<p class="muted">'+t+'　每日只抽一次，當日不變。</p>'+
+      '<p class="muted">'+t+'　每日一卦，當日不變，各裝置相同。</p>'+
       '<p style="margin:22px 0"><button class="btn" data-act="daily">抽今日之卦</button></p></section>';
   }
-  const g=GUAS[d.n-1];
+  const g=GUAS[dailyN(t)-1];
   return '<section class="scroll"><h2 class="title">今日之卦</h2><p class="center muted">'+t+'</p>'+
     guaHead(g)+
     '<p class="orig center">'+zy(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>'+
@@ -390,6 +395,7 @@ function detailHTML(d){
   if(g.yong) h+='<div class="yaoitem"><div class="orig">'+zy(g.yong.t)+'</div><div class="xiao">象曰：'+zy(g.yong.x)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
   h+='<h3>名家心得</h3>'+g.xin.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
      '<p class="muted">以上為融匯王弼、孔穎達、程頤、朱熹、王夫之等歷代注家觀點後的白話整理，非逐字引文。</p>'+
+     (g.story?'<h3>歷史典故</h3><p><b style="font-family:var(--kai);font-size:19px">'+esc(g.story.title)+'</b></p><p>'+esc(g.story.text)+'</p>':'')+
      '<h3>相關的卦</h3><p>'+
      rel('錯卦',cuo,'陰陽全反，看事情的對立面')+rel('綜卦',zong,'上下顛倒，換個立場看')+rel('互卦',hu,'二至五爻所藏，事情的內在')+'</p>'+
      '<div class="navgua"><button class="btn ghost" data-gua="'+(g.n===1?64:g.n-1)+'">← '+esc(GUAS[g.n===1?63:g.n-2].name)+'</button>'+
@@ -402,13 +408,15 @@ function rel(lbl,g,note){return g?'<span class="tag">'+lbl+'</span><button class
 function histHTML(){
   const h=store.get('yi.hist',[]);
   let s='<section class="scroll"><h2 class="title">卜卦紀錄</h2>';
-  if(!h.length) return s+'<p class="center muted">尚無紀錄。抽過的每日一卦與問事卜卦都會記在這裡，只存在這台裝置上。</p></section>';
+  const io='<div class="row" style="margin-top:18px"><button class="btn ghost small" data-act="export"'+(h.length?'':' disabled')+'>匯出紀錄</button><button class="btn ghost small" data-act="import">匯入紀錄</button></div>'+
+    '<p class="center muted" id="iomsg">紀錄只存在這台裝置。要搬到另一台：在這裡匯出檔案，到另一台按匯入，會自動合併、不重複。</p><input type="file" id="impfile" accept=".json,application/json" class="hide">';
+  if(!h.length) return s+'<p class="center muted">尚無紀錄。抽過的每日一卦與問事卜卦都會記在這裡。</p>'+io+'</section>';
   s+=h.map((r,i)=>{const g=GUAS[r.n-1], z=r.zn?GUAS[r.zn-1]:null;
     return '<div class="hist"><button class="cell" style="padding:6px 8px" data-hist="'+i+'">'+hexHTML(g.bin,'s',r.moving)+'</button>'+
     '<div class="info"><div class="q"><span class="tag">'+esc(r.type)+'</span><b>'+esc(g.name)+'</b>'+(z?' → '+esc(z.name):'')+'</div>'+
     '<div class="q">'+esc(r.q||'（未寫問題）')+'</div><div class="d">'+fmtTime(r.t)+'</div></div>'+
     '<button class="btn ghost small" data-del="'+i+'">刪除</button></div>';}).join('');
-  return s+'<p class="center" style="margin-top:18px"><button class="btn ghost small" data-act="clear">清空全部紀錄</button></p></section>';
+  return s+io+'<p class="center"><button class="btn ghost small" data-act="clear">清空全部紀錄</button></p></section>';
 }
 
 /* ---------- 事件 ---------- */
@@ -426,7 +434,7 @@ main.addEventListener('click',e=>{
     return;
   }
   const a=b.dataset.act;
-  if(a==='daily'){const n=rnd(64)+1; store.set('yi.daily',{date:today(),n}); addHist({t:Date.now(),type:'每日',q:'',n,moving:[],zn:null}); render();}
+  if(a==='daily'){const n=dailyN(today()); store.set('yi.daily',{date:today(),n}); addHist({t:Date.now(),type:'每日',q:'',n,moving:[],zn:null}); render();}
   else if(a==='back'){detail=detail.from||null; render(); window.scrollTo(0,0);}
   else if(a==='reset'){askState=null; render();}
   else if(a==='one'){keepQ(); const n=rnd(64)+1; const r={t:Date.now(),type:'問事',q:askState.q,n,moving:[],zn:null}; addHist(r); askState.done=r; render();}
@@ -444,6 +452,11 @@ main.addEventListener('click',e=>{
       },900);
     }else render();
   }
+  else if(a==='export'){
+    const blob=new Blob([JSON.stringify({app:'yi64',version:1,exported:new Date().toISOString(),records:store.get('yi.hist',[])},null,1)],{type:'application/json'});
+    const u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download='六十四卦紀錄-'+today()+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
+  }
+  else if(a==='import'){$('#impfile').click();}
   else if(a==='clear'){
     if(b.dataset.sure){store.set('yi.hist',[]); render();}
     else{b.dataset.sure='1'; b.textContent='確定清空？此動作無法復原';}
@@ -454,7 +467,27 @@ main.addEventListener('input',e=>{
   if(e.target.id==='fq'){listFilter.q=e.target.value; $('#grid').innerHTML=gridHTML();}
   else if(e.target.id==='q'&&askState){askState.q=e.target.value;}
 });
+function validRec(r){return r&&Number.isInteger(r.n)&&r.n>=1&&r.n<=64&&typeof r.t==='number'&&(r.zn==null||(Number.isInteger(r.zn)&&r.zn>=1&&r.zn<=64));}
+function importFile(f){
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let msg;
+    try{
+      const j=JSON.parse(rd.result); const arr=(Array.isArray(j)?j:j.records)||[];
+      const cur=store.get('yi.hist',[]), key=r=>r.t+'_'+r.n, seen=new Set(cur.map(key)); let add=0;
+      for(const r of arr){ if(!validRec(r)||seen.has(key(r))) continue; seen.add(key(r));
+        const o={t:r.t,type:r.type==='每日'?'每日':'問事',q:String(r.q||'').slice(0,500),n:r.n,zn:r.zn||null,
+          moving:Array.isArray(r.moving)?r.moving.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[]};
+        if(Array.isArray(r.lines)&&r.lines.length===6&&r.lines.every(v=>v>=6&&v<=9)) o.lines=r.lines;
+        cur.push(o); add++; }
+      cur.sort((a,b)=>b.t-a.t); store.set('yi.hist',cur.slice(0,300)); msg='已匯入 '+add+' 筆新紀錄（檔案內共 '+arr.length+' 筆）。';
+    }catch(e){msg='匯入失敗：這不是六十四卦的紀錄檔。';}
+    render(); const m=$('#iomsg'); if(m) m.textContent=msg;
+  };
+  rd.readAsText(f);
+}
 main.addEventListener('change',e=>{
+  if(e.target.id==='impfile'){ if(e.target.files[0]) importFile(e.target.files[0]); return; }
   if(e.target.id==='fup'||e.target.id==='flo'){listFilter[e.target.id==='fup'?'up':'lo']=e.target.value; $('#grid').innerHTML=gridHTML();}
 });
 

@@ -1,10 +1,10 @@
 // 六十四卦：離線快取（先用快取，背景更新）
-const CACHE = 'yi64-v3';
+const CACHE = 'yi64-v4';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',
   'data/g1.js', 'data/g2.js', 'data/g3.js', 'data/g4.js',
-  'data/g5.js', 'data/g6.js', 'data/g7.js', 'data/g8.js'
+  'data/g5.js', 'data/g6.js', 'data/g7.js', 'data/g8.js', 'data/story.js'
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
