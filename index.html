@@ -179,6 +179,16 @@ table.pos th{font-family:var(--kai); color:var(--red2); white-space:nowrap}
 .eg .brace{font-size:14.5px; color:var(--ink2); line-height:2.5}
 .tipbox ol b{font-family:inherit; font-size:inherit; letter-spacing:0; color:var(--red2)}
 .tric .tn{margin-top:12px}
+.ytags{margin:2px 0 4px}
+.ytags .tag{font-size:12px; margin:0 4px 3px 0; border-color:var(--line); color:var(--ink2)}
+.ytags .tag.ok{border-color:#5d7a4a; color:#48633a}
+.ytags .tag.no{border-color:#b08a5a; color:#8a6a3a}
+.ypos{font-size:13.5px; color:var(--ink3); margin-bottom:4px}
+details.fold{border:1px solid var(--line); border-radius:3px; background:rgba(255,252,240,.5); padding:8px 12px; margin:12px 0}
+details.fold summary{font-family:var(--kai); font-size:18px; color:var(--red2); cursor:pointer; letter-spacing:.08em}
+details.fold[open] summary{margin-bottom:6px}
+.imgbox{border-left:3px solid var(--line); padding:2px 0 2px 12px; margin:10px 0 4px; color:var(--ink2)}
+.imgbox b{font-family:var(--kai); color:var(--red2); letter-spacing:.1em}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -231,6 +241,9 @@ function GUA(txt){
     else if(k==='醒'){g.tip=v;}
   }
 }
+function IMAGE(txt){
+  for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.img=s.slice(k+1);}
+}
 function STORY(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const p=s.split('|'); const g=GUAS[+p[0]-1]; if(g) g.story={title:p[1],text:p[2]};}
 }
@@ -244,6 +257,7 @@ function STORY(txt){
 <script src="data/g7.js"></script>
 <script src="data/g8.js"></script>
 <script src="data/story.js"></script>
+<script src="data/image.js"></script>
 <script>
 /* ---------- 工具 ---------- */
 const $=s=>document.querySelector(s);
@@ -349,6 +363,13 @@ function askHTML(){
   if(s.done) return h+resultHTML(s.done)+'<p class="center" style="margin-top:20px"><button class="btn ghost" data-act="reset">再問一事</button></p></section>';
   const started=s.lines.length>0;
   h+='<p>把心中的疑惑寫下來，問題愈具體，卦的提醒愈清楚。一事一問，心誠則靈。</p>'+
+     '<details class="fold"><summary>怎麼問才問得好</summary><ol class="steps">'+
+     '<li><b>一事一問</b>：一次只問一件事，不要把兩個問題綁在一起。</li>'+
+     '<li><b>問得具體</b>：寫出人、事、時間。「這個月要不要接下甲專案」比「我的事業如何」好。</li>'+
+     '<li><b>問「如何」勝過問「會不會」</b>：例如「我該如何面對這次調動」，卦最擅長的是告訴你處境與該留意的事。</li>'+
+     '<li><b>先靜下心</b>：把事情的來龍去脈想一遍再起卦，解讀時才對得上。</li>'+
+     '<li><b>同一件事不重複問</b>：不滿意就再卜，等於沒有問。情況有了新變化再問。</li>'+
+     '</ol><p class="muted" style="margin:.3em 0 0">健康、法律、財務等大事，卦只能當作提醒，仍要請教專業人士。</p></details>'+
      '<textarea id="q" placeholder="例如：這個新專案現在適合推動嗎？"'+(started?' disabled':'')+'>'+esc(s.q)+'</textarea>'+
      '<div class="row" style="margin:14px 0"><span class="seg">'+
      '<button data-mode="coin" class="'+(s.mode==='coin'?'on':'')+'"'+(started?' disabled':'')+'>擲銅錢</button>'+
@@ -387,6 +408,23 @@ function resultHTML(r){
   return h+'</div>';
 }
 
+const POSNOTE=['事之始，潛伏未顯，宜慎勿急','下卦之中，踏實做事的中堅','下卦之頂，上下交接，多艱險','初入上卦，近主導者，宜戒懼','上卦之中，尊位、主導者','事之終，過了頭，物極必反'];
+function yaoMeta(g,i){
+  const yang=g.bin[i]==='1', ok=(i%2===0)===yang, j=(i+3)%6, ying=g.bin[i]!==g.bin[j];
+  let h='<div class="ypos">'+POS[i]+'爻：'+POSNOTE[i]+'</div><div class="ytags">'+
+    '<span class="tag '+(ok?'ok':'no')+'">'+(ok?'當位':'不當位')+'</span>';
+  if(i===1||i===4) h+='<span class="tag ok">得中</span>';
+  h+='<span class="tag '+(ying?'ok':'no')+'">與'+POS[j]+'爻'+(ying?'相應':'不應')+'</span></div>';
+  return h;
+}
+const GLOSS=[['元','大、開端、根本的善。「元吉」就是大吉。'],['亨','通達、順利。'],['利','有利、適宜。'],['貞','守正、堅定不移；本義也有「占問」的意思。「利貞」是利於守正。'],
+['吉','結果好。'],['无咎','沒有過失、沒有災害。多半帶著條件：照爻辭說的去做，才免於出錯。'],['悔','事後懊悔，是小毛病，但有回頭向善的意思。「悔亡」是悔恨消失。'],['吝','憾惜、困窘，也是小毛病，多因放不開、不肯改。'],['厲','危險，要提高警覺；未必是凶，小心就能過。'],['凶','結果壞。'],
+['有孚','有誠信，心中篤實。'],['利見大人','宜尋求有德、有位、有經驗者的指點或幫助。'],['利涉大川','可以冒險、渡過難關、做大事。「不利涉大川」則相反。'],['利有攸往','宜有所行動、向前推進。「勿用有攸往」是不宜行動。'],['征吉／征凶','主動前進則吉／則凶。'],['貞吉／貞凶','守正則吉／固執不變則凶，要看上下文。']];
+function glossHTML(){
+  return '<p>吉凶的輕重大致是：<b>吉 › 无咎 › 悔 › 吝 › 厲 › 凶</b>。「悔」是往好的方向走，「吝」是往壞的方向走。</p>'+
+    '<table class="pos">'+GLOSS.map(([k,v])=>'<tr><th>'+k+'</th><td>'+v+'</td></tr>').join('')+'</table>'+
+    '<p class="muted">斷語都要連著前面的條件一起讀，例如「艱則无咎」是說「知道艱難而謹慎，才沒有過失」。</p>';
+}
 function stepsHTML(r,g,mv,z){
   const L=[];
   L.push('<b>先看本卦「'+esc(g.name)+'」</b>：它描述你所問之事的現況與整體形勢。讀下面的卦辭與白話，再看「本卦提醒」。');
@@ -409,7 +447,7 @@ function guideHTML(){
   const tri=TRI_INFO.map(([k,z,d,f])=>'<div class="tric">'+hexHTML(TRI[k],'t')+'<span class="tn"><ruby>'+k+'<rt>'+z+'</rt></ruby></span><small>象徵：'+NAT[k]+'</small><small>'+d+'</small><small>家中：'+f+'</small></div>').join('');
   const eg=GUAS[2];
   return '<section class="scroll"><h2 class="title">易經入門</h2>'+
-  '<p>《易經》用六十四個卦，描述人會遇到的六十四種處境，以及在每種處境裡怎麼做比較妥當。它不是替你預言結果，而是幫你看清形勢、提醒該注意的事。下面六段，由淺入深，讀完就能看懂這個 App 裡的每一頁。</p>'+
+  '<p>《易經》用六十四個卦，描述人會遇到的六十四種處境，以及在每種處境裡怎麼做比較妥當。它不是替你預言結果，而是幫你看清形勢、提醒該注意的事。下面七段，由淺入深，讀完就能看懂這個 App 裡的每一頁。</p>'+
 
   '<h3>一、陰與陽：兩種爻</h3>'+
   '<p>卦是由一橫一橫的「爻」（ㄧㄠˊ）疊成的。爻只有兩種：</p>'+
@@ -436,7 +474,13 @@ function guideHTML(){
   '<tr><th>二爻</th><td>下卦的中心，踏實做事的中堅；多得稱讚。</td></tr>'+
   '<tr><th>初爻</th><td>事情剛開始、潛伏未顯；基層、新人。多勸人不要急。</td></tr>'+
   '</table>'+
-  '<p>二爻與五爻分別在下卦、上卦的正中間，稱為「得中」，處事不偏，所以通常比較吉利。</p>'+
+  '<p>細讀每一卦時，爻辭下方有三種小標籤，是古人判斷一爻處境的線索：</p>'+
+  '<table class="pos">'+
+  '<tr><th>得中</th><td>二爻與五爻分別在下卦、上卦的正中間，處事不偏，通常比較吉利。</td></tr>'+
+  '<tr><th>當位</th><td>初、三、五是陽位，二、四、上是陰位。陽爻在陽位、陰爻在陰位叫「當位」，表示做的事與身分相稱；反之是「不當位」。</td></tr>'+
+  '<tr><th>相應</th><td>初與四、二與五、三與上兩兩對應。一陰一陽就是「相應」，表示上下有人呼應支援；同陰或同陽則「不應」。</td></tr>'+
+  '</table>'+
+  '<p class="muted">這些只是線索，不是定律：不當位的爻也可能吉，仍要以爻辭為準。</p>'+
 
   '<h3>五、一個卦的內容怎麼讀</h3>'+
   '<table class="pos">'+
@@ -448,7 +492,9 @@ function guideHTML(){
   '</table>'+
   '<p>初學建議的順序：<b>卦辭 → 遇事提醒 → 大象傳 → 名家心得 → 歷史典故</b>，先抓住這一卦在講什麼處境；六爻可以之後再逐爻細讀。每天讀「今日」的一卦，兩個多月就能把六十四卦走過一遍。</p>'+
 
-  '<h3>六、怎麼用卦來看事情</h3>'+
+  '<h3>六、常見斷語</h3><p>卦辭、爻辭裡反覆出現的判斷用語，輕重各不相同：</p>'+glossHTML()+
+
+  '<h3>七、怎麼用卦來看事情</h3>'+
   '<ol class="steps">'+
   '<li><b>把問題想清楚</b>：一次問一件事，愈具體愈好。</li>'+
   '<li><b>起卦</b>：在「問卦」擲三枚銅錢六次，由下而上得到六爻，這是「本卦」，代表現況。</li>'+
@@ -484,15 +530,17 @@ function detailHTML(d){
   const P=(o,b)=>'<p class="orig">'+zy(o)+'</p><p class="plain">'+esc(b)+'</p>';
   const cuo=BYBIN[flip(g.bin,[0,1,2,3,4,5])], zong=BYBIN[g.bin.split('').reverse().join('')];
   const hu=BYBIN[g.bin.slice(1,4)+g.bin.slice(2,5)];
-  let h='<section class="scroll"><p><button class="link" data-act="back">← 返回</button></p>'+guaHead(g,mv);
+  let h='<section class="scroll"><p><button class="link" data-act="back">← 返回</button></p>'+guaHead(g,mv)+
+    (g.img?'<div class="imgbox"><b>卦象</b>　上卦'+g.up+'為'+NAT[g.up]+'，下卦'+g.lo+'為'+NAT[g.lo]+'。'+esc(g.img)+'</div>':'');
   if(d.zn){const z=GUAS[d.zn-1]; h+='<p class="center muted">之卦：<button class="link" data-gua="'+z.n+'">'+esc(z.name)+'（'+esc(z.full)+'）</button></p>';}
   h+='<h3>卦辭</h3><p class="lead">整個卦的總斷語。先讀這裡，掌握這一卦的大方向與吉凶。</p>'+P(g.gua,g.guaB)+
      '<div class="tipbox"><b>遇事提醒</b><br>'+esc(g.tip)+'</div>'+
+     '<details class="fold"><summary>常見斷語速查（吉、凶、悔、吝、无咎…）</summary>'+glossHTML()+'</details>'+
      '<h3>彖傳</h3><p class="lead">解釋卦辭：從卦的結構說明「為什麼」這樣斷。想知道道理時讀這段。</p>'+P(g.tuan,g.tuanB)+
      '<h3>大象傳</h3><p class="lead">從上下兩卦的自然景象，教人在這種處境下「該怎麼做」。最適合拿來當行動的指引。</p>'+P(g.xiang,g.xiangB)+
-     '<h3>六爻</h3><p class="lead">一卦分成六個階段或位置，由下而上：初爻是事情剛開始，上爻是到了盡頭。平時學習可逐爻讀；卜卦有動爻時，重點看標示「動爻」的那幾爻。每爻的「象曰」是對這句爻辭的簡短解釋。</p>';
+     '<h3>六爻</h3><p class="lead">一卦分成六個階段或位置，由下而上：初爻是事情剛開始，上爻是到了盡頭。平時學習可逐爻讀；卜卦有動爻時，重點看標示「動爻」的那幾爻。每爻的「象曰」是對這句爻辭的簡短解釋。爻辭下方的小標籤（當位、得中、相應）是判斷這一爻處境的線索，說明見「入門」第四段。</p>';
   g.yao.forEach((y,i)=>{h+='<div class="yaoitem'+(mv.includes(i)?' mv':'')+'">'+(mv.includes(i)?'<span class="tag">動爻</span>':'')+
-    '<div class="orig">'+zy(y.t)+'</div><div class="xiao">象曰：'+zy(y.x)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
+    '<div class="orig">'+zy(y.t)+'</div>'+yaoMeta(g,i)+'<div class="xiao">象曰：'+zy(y.x)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
   if(g.yong) h+='<div class="yaoitem"><div class="orig">'+zy(g.yong.t)+'</div><div class="xiao">象曰：'+zy(g.yong.x)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
   h+='<h3>名家心得</h3><p class="lead">歷代注家怎麼理解這一卦，幫你把原文連到為人處事的道理。</p>'+g.xin.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
      '<p class="muted">以上為融匯王弼、孔穎達、程頤、朱熹、王夫之等歷代注家觀點後的白話整理，非逐字引文。</p>'+
