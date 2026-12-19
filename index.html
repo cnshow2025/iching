@@ -189,6 +189,40 @@ details.fold summary{font-family:var(--kai); font-size:18px; color:var(--red2); 
 details.fold[open] summary{margin-bottom:6px}
 .imgbox{border-left:3px solid var(--line); padding:2px 0 2px 12px; margin:10px 0 4px; color:var(--ink2)}
 .imgbox b{font-family:var(--kai); color:var(--red2); letter-spacing:.1em}
+.setbtn{margin-left:auto; background:transparent; border:1px solid #a98b55; color:#e9d9b4; border-radius:4px; padding:5px 12px; font-family:var(--kai); font-size:16px}
+.setpanel .row{justify-content:flex-start; margin:8px 0}
+.setpanel .lbl{min-width:4.5em; font-family:var(--kai); font-size:18px}
+.cell{position:relative}
+.cell.rd{background:rgba(120,150,90,.13)}
+.cell .mk{position:absolute; top:2px; right:4px; font-size:13px; color:var(--red); line-height:1}
+.cell .ms{position:absolute; top:3px; left:3px; font-size:10.5px; background:var(--red); color:#fbeed3; border-radius:2px; padding:1px 3px; line-height:1.2}
+.prog{height:8px; background:rgba(120,90,50,.18); border-radius:4px; overflow:hidden; margin:4px 0 12px}
+.prog i{display:block; height:100%; background:var(--red)}
+.qopts{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0}
+.qopt{background:rgba(255,252,240,.6); border:1px solid var(--line); border-radius:4px; padding:12px 6px; font-family:var(--kai); font-size:20px; line-height:1.5}
+.qopt.small{font-size:16px}
+.qopt.right{background:rgba(90,140,70,.22); border-color:#5d7a4a}
+.qopt.wrong{background:rgba(165,48,28,.16); border-color:var(--red)}
+.qshow{text-align:center; margin:14px 0 4px}
+.qshow .big{font-family:var(--kai); font-size:40px; line-height:1.9}
+.scn{margin:18px 0 6px}
+.scn h4{font-family:var(--kai); font-size:19px; margin:0; color:var(--red2); letter-spacing:.08em}
+.scn p{margin:2px 0 8px; font-size:14.5px; color:var(--ink3)}
+body.nozy rt{display:none}
+body.nozy .orig,body.nozy .xiao{line-height:1.85}
+body.dark{--paper:#1c1814; --paper2:#2a241d; --paper3:#241f19; --ink:#ece2cc; --ink2:#cdbfa2; --ink3:#9c8d73; --red:#c8492e; --red2:#e58468; --line:#5c4d3a; background:#1c1814}
+body.dark .scroll{background:#241f19}
+body.dark .orig{color:#f5ecd8}
+body.dark .cell,body.dark .relc,body.dark .tric,body.dark details.fold,body.dark textarea,body.dark input[type=text],body.dark select,body.dark .qopt{background:rgba(255,255,255,.05); color:var(--ink)}
+body.dark .cell:hover,body.dark button.relc:hover{background:rgba(255,255,255,.1)}
+body.dark .cell.rd{background:rgba(140,170,110,.16)}
+body.dark .seg button.on{background:#ece2cc; color:#1c1814}
+body.dark .btn{color:#fff}
+body.dark .btn.ghost{color:var(--ink2)}
+body.dark .coin::before{background:#241f19}
+body.dark .ytags .tag.ok{border-color:#8fae78; color:#a9c692}
+body.dark .ytags .tag.no{border-color:#b89a6c; color:#d0b488}
+body.dark select option{background:#241f19}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -200,13 +234,14 @@ footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26
     <h1>六十四卦</h1>
     <p>觀象玩辭・觀變玩占</p>
   </div>
+  <button id="setbtn" class="setbtn" aria-label="設定">設定</button>
 </header>
 <nav class="tabs" id="tabs">
   <button data-v="today">今日</button>
   <button data-v="ask">問卦</button>
   <button data-v="list">卦典</button>
   <button data-v="hist">紀錄</button>
-  <button data-v="guide">入門</button>
+  <button data-v="guide">學習</button>
 </nav>
 <main id="main"></main>
 <footer>易為君子謀。卦象是一面鏡子，用來提醒與反省，決定仍在自己。</footer>
@@ -244,6 +279,9 @@ function GUA(txt){
 function IMAGE(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.img=s.slice(k+1);}
 }
+function XUGUA(txt){
+  for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.xu=s.slice(k+1);}
+}
 function STORY(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const p=s.split('|'); const g=GUAS[+p[0]-1]; if(g) g.story={title:p[1],text:p[2]};}
 }
@@ -258,6 +296,7 @@ function STORY(txt){
 <script src="data/g8.js"></script>
 <script src="data/story.js"></script>
 <script src="data/image.js"></script>
+<script src="data/xugua.js"></script>
 <script>
 /* ---------- 工具 ---------- */
 const $=s=>document.querySelector(s);
@@ -322,16 +361,33 @@ function readingRule(g,moving,z){
 }
 
 /* ---------- 畫面 ---------- */
-let view='today', detail=null, askState=null, listFilter={q:'',up:'',lo:''};
+let view='today', detail=null, askState=null, listFilter={q:'',up:'',lo:'',st:''};
 const main=$('#main');
+let learnTab='guide', listMode='all', quiz=null, showSet=false;
+const SET=Object.assign({fs:1,zy:true,dark:false},store.get('yi.set',{}));
+function applySet(){document.body.classList.toggle('dark',!!SET.dark); document.body.classList.toggle('nozy',!SET.zy); main.style.zoom=SET.fs;}
+const inSet=(k,n)=>store.get(k,[]).includes(n);
+function togSet(k,n){const a=store.get(k,[]); const i=a.indexOf(n); if(i>=0)a.splice(i,1); else a.push(n); store.set(k,a);}
+function markRead(n){const a=store.get('yi.read',[]); if(!a.includes(n)){a.push(n); store.set('yi.read',a);}}
+function updRec(t,f,v){const h=store.get('yi.hist',[]); const r=h.find(x=>x.t===t); if(r){r[f]=v; store.set('yi.hist',h);} if(askState&&askState.done&&askState.done.t===t) askState.done[f]=v;}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]];} return a;}
+function setHTML(){
+  const seg=(k,opts)=>'<span class="seg">'+opts.map(([v,l])=>'<button data-set="'+k+'='+v+'" class="'+(String(k==='fs'?SET.fs:(SET[k]?1:0))===String(v)?'on':'')+'">'+l+'</button>').join('')+'</span>';
+  return '<section class="scroll setpanel"><h2 class="title">閱讀設定</h2>'+
+    '<div class="row"><span class="lbl">字體大小</span>'+seg('fs',[[0.9,'小'],[1,'中'],[1.15,'大'],[1.3,'特大']])+'</div>'+
+    '<div class="row"><span class="lbl">注音</span>'+seg('zy',[[1,'顯示'],[0,'隱藏']])+'</div>'+
+    '<div class="row"><span class="lbl">深色模式</span>'+seg('dark',[[0,'關'],[1,'開']])+'</div>'+
+    '<p class="center"><button class="btn ghost small" data-act="setclose">關閉設定</button></p></section>';
+}
 function go(v){view=v; detail=null; render(); window.scrollTo(0,0);}
-function openGua(n,opt){detail=Object.assign({n},opt||{}); render(); window.scrollTo(0,0);}
+function openGua(n,opt){markRead(n); detail=Object.assign({n},opt||{}); render(); window.scrollTo(0,0);}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(b) go(b.dataset.v);});
 
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-  if(detail){main.innerHTML=detailHTML(detail); return;}
-  main.innerHTML=({today:todayHTML,ask:askHTML,list:listHTML,hist:histHTML,guide:guideHTML})[view]();
+  const pre=showSet?setHTML():'';
+  if(detail){main.innerHTML=pre+detailHTML(detail); return;}
+  main.innerHTML=pre+({today:todayHTML,ask:askHTML,list:listHTML,hist:histHTML,guide:learnHTML})[view]();
 }
 
 /* 今日 */
@@ -403,7 +459,14 @@ function resultHTML(r){
   if(mv.length===6&&g.yong) h+='<div class="yaoitem mv"><div class="orig">'+zy(g.yong.t)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
   h+='<div class="tipbox"><b>本卦提醒（現況）</b><br>'+esc(g.tip)+'</div>';
   if(z) h+='<div class="tipbox"><b>之卦提醒（趨向）・'+esc(z.name)+'</b><br>'+esc(z.tip)+'</div>';
-  h+='<div class="row"><button class="btn" data-gua="'+g.n+'" data-mv="'+mv.join(',')+'" data-zn="'+(r.zn||'')+'">細讀本卦</button>';
+  if(r.t){
+    h+='<h3>我的解讀</h3><p class="lead">用自己的話寫下：這一卦對我問的事說了什麼？我打算怎麼做？</p>'+
+       '<textarea data-rec-t="'+r.t+'" data-rec-f="note" placeholder="寫下你的解讀…">'+esc(r.note||'')+'</textarea>'+
+       '<h3>後來的發展</h3><p class="lead">過一陣子再回來，從「紀錄」打開這一筆，補記事情實際怎麼發展、卦說中了什麼。這是學會用卦最快的方法。</p>'+
+       '<textarea data-rec-t="'+r.t+'" data-rec-f="after" placeholder="事後回顧…">'+esc(r.after||'')+'</textarea>'+
+       '<p class="muted">輸入後自動儲存。</p>';
+  }
+  h+='<div class="row" style="margin-top:14px"><button class="btn" data-gua="'+g.n+'" data-mv=""'+mv.join(',')+'" data-zn="'+(r.zn||'')+'">細讀本卦</button>';
   if(z) h+='<button class="btn ghost" data-gua="'+z.n+'">讀之卦 '+esc(z.name)+'</button>';
   return h+'</div>';
 }
@@ -511,17 +574,106 @@ function guideHTML(){
 function listHTML(){
   const f=listFilter;
   const opt=sel=>'<option value="">不限</option>'+Object.keys(TRI).map(k=>'<option value="'+k+'"'+(sel===k?' selected':'')+'>'+k+'（'+NAT[k]+'）</option>').join('');
-  return '<section class="scroll"><h2 class="title">六十四卦</h2><div class="filters">'+
+  const rd=store.get('yi.read',[]).length, ms=store.get('yi.mast',[]).length, fv=store.get('yi.fav',[]).length;
+  const st=[['','全部'],['unread','未讀'],['read','已讀'],['mast','已熟'],['fav','收藏']].map(([v,l])=>'<option value="'+v+'"'+(f.st===v?' selected':'')+'>'+l+'</option>').join('');
+  let h='<section class="scroll"><h2 class="title">六十四卦</h2>'+
+    '<div class="row" style="margin-bottom:10px"><span class="seg"><button data-lm="all" class="'+(listMode==='all'?'on':'')+'">依卦序</button><button data-lm="scene" class="'+(listMode==='scene'?'on':'')+'">依情境</button></span></div>'+
+    '<p class="muted center" style="margin:0">已讀 '+rd+' / 64　已熟 '+ms+'　收藏 '+fv+'</p><div class="prog"><i style="width:'+(rd/64*100)+'%"></i></div>';
+  if(listMode==='scene') return h+sceneHTML()+'</section>';
+  return h+'<div class="filters">'+
     '<input type="text" id="fq" placeholder="輸入卦名或卦序，例如：謙、15、地山" value="'+esc(f.q)+'">'+
     '<label>上卦 <select id="fup">'+opt(f.up)+'</select></label>'+
-    '<label>下卦 <select id="flo">'+opt(f.lo)+'</select></label></div>'+
-    '<div class="grid" id="grid">'+gridHTML()+'</div></section>';
+    '<label>下卦 <select id="flo">'+opt(f.lo)+'</select></label>'+
+    '<label>狀態 <select id="fst">'+st+'</select></label></div>'+
+    '<div class="grid" id="grid">'+gridHTML()+'</div>'+
+    '<p class="muted" style="margin-top:12px">底色較深的是讀過的卦；「熟」是你標為已熟的，★ 是收藏。在每卦的細讀頁可以標記。</p></section>';
 }
 function gridHTML(){
   const f=listFilter, q=f.q.trim();
-  const arr=GUAS.filter(g=>g&&(!f.up||g.up===f.up)&&(!f.lo||g.lo===f.lo)&&(!q||g.name.includes(q)||g.full.includes(q)||String(g.n)===q));
+  const R=store.get('yi.read',[]), M=store.get('yi.mast',[]), F=store.get('yi.fav',[]);
+  const stOK=g=>!f.st||(f.st==='unread'?!R.includes(g.n):f.st==='read'?R.includes(g.n):f.st==='mast'?M.includes(g.n):F.includes(g.n));
+  const arr=GUAS.filter(g=>g&&stOK(g)&&(!f.up||g.up===f.up)&&(!f.lo||g.lo===f.lo)&&(!q||g.name.includes(q)||g.full.includes(q)||String(g.n)===q));
   if(!arr.length) return '<p class="muted" style="grid-column:1/-1">找不到符合的卦。</p>';
-  return arr.map(g=>'<button class="cell" data-gua="'+g.n+'" title="'+esc(g.full)+'"><span class="no">'+g.n+'</span>'+hexHTML(g.bin,'s')+'<span class="cn">'+nameZY(g)+'</span></button>').join('');
+  return arr.map(cellHTML).join('');
+}
+function cellHTML(g){
+  return '<button class="cell'+(inSet('yi.read',g.n)?' rd':'')+'" data-gua="'+g.n+'" title="'+esc(g.full)+'">'+(inSet('yi.mast',g.n)?'<span class="ms">熟</span>':'')+(inSet('yi.fav',g.n)?'<span class="mk">★</span>':'')+
+    '<span class="no">'+g.n+'</span>'+hexHTML(g.bin,'s')+'<span class="cn">'+nameZY(g)+'</span></button>';
+}
+const SCENES=[
+ ['剛起步、萬事起頭','新工作、新專案、新階段，頭緒還亂',[3,4,24,46,53]],
+ ['等待時機、累積實力','條件未到，急不得',[5,9,26,52,1]],
+ ['與人不合、有爭執','意見衝突、互相猜疑、需要了斷',[6,38,21,43,13]],
+ ['帶領團隊、管理','帶人、立規矩、凝聚人心',[7,19,45,37,20]],
+ ['合作與人際','結盟、交友、溝通、建立信任',[8,13,31,58,61,17]],
+ ['輔佐與配合','不是主導者，如何把事做好',[2,10,30,17,57]],
+ ['身處困境、低潮','資源不足、環境不利、進退都難',[47,29,39,36,12,23]],
+ ['該進還是該退','要不要爭取、要不要離開、要不要停',[33,52,35,34,62]],
+ ['要不要改變','改革、除弊、建立新局，或是堅持下去',[49,50,18,32]],
+ ['突來的變故','意外衝擊、無端的麻煩、負荷過重',[51,25,28,40]],
+ ['順境與成功之後','局面大好，如何保持',[11,14,55,63,15,16]],
+ ['取捨與節制','得失、開支、慾望、分寸',[41,42,60,27]],
+ ['學習與修養','求學、自我充實、回到根本',[4,26,48,20,22]],
+ ['變動、在外、未定','出差外派、過渡期、人心渙散、事情未完',[56,59,64,54,44]]
+];
+function sceneHTML(){
+  return '<p class="lead">遇到事情，不卜卦也可以直接來這裡找相關的卦讀一讀。分類是為了方便查找，同一卦可以對應不只一種處境。</p>'+
+    SCENES.map(([t,d,ns])=>'<div class="scn"><h4>'+t+'</h4><p>'+d+'</p><div class="grid">'+ns.map(n=>cellHTML(GUAS[n-1])).join('')+'</div></div>').join('');
+}
+
+/* 學習：入門／測驗 */
+function learnHTML(){
+  const seg='<div class="row" style="margin:4px 0 0"><span class="seg"><button data-lt="guide" class="'+(learnTab==='guide'?'on':'')+'">入門</button><button data-lt="quiz" class="'+(learnTab==='quiz'?'on':'')+'">小測驗</button></span></div>';
+  return seg+(learnTab==='quiz'?quizHTML():guideHTML());
+}
+function others(n,c,max){const s=new Set([n]); while(s.size<c+1) s.add(rnd(max)+1); s.delete(n); return [...s];}
+function makeQ(t,n){
+  const g=GUAS[n-1];
+  if(t==='name') return {t,n,prompt:'這是哪一卦？',show:hexHTML(g.bin,''),small:false,
+    opts:shuffle([n,...others(n,3,64)]).map(k=>({label:nameZY(GUAS[k-1]),ok:k===n})),exp:'第 '+g.n+' 卦「'+g.name+'」（'+g.full+'）。'+(g.img||'')};
+  if(t==='tri'){
+    const seen=new Set([g.up+g.lo]), ks=Object.keys(TRI), opts=[{label:'上'+g.up+'（'+NAT[g.up]+'）<br>下'+g.lo+'（'+NAT[g.lo]+'）',ok:true}];
+    opts.push({label:'上'+g.lo+'（'+NAT[g.lo]+'）<br>下'+g.up+'（'+NAT[g.up]+'）',ok:false}); seen.add(g.lo+g.up);
+    if(g.up===g.lo) opts.pop();
+    while(opts.length<4){const a=ks[rnd(8)], b=ks[rnd(8)]; if(seen.has(a+b)) continue; seen.add(a+b); opts.push({label:'上'+a+'（'+NAT[a]+'）<br>下'+b+'（'+NAT[b]+'）',ok:false});}
+    return {t,n,prompt:'這一卦的上卦、下卦是什麼？',show:'<div class="big">'+nameZY(g)+'</div>',small:true,opts:shuffle(opts),exp:g.full+'：上卦'+g.up+'為'+NAT[g.up]+'，下卦'+g.lo+'為'+NAT[g.lo]+'。'};
+  }
+  const ks=Object.keys(TRI), k=ks[(n-1)%8], wrong=shuffle(ks.filter(x=>x!==k)).slice(0,3);
+  return {t,n:0,prompt:'這個三爻卦代表哪一種自然景象？',show:hexHTML(TRI[k],'m'),small:false,
+    opts:shuffle([k,...wrong]).map(x=>({label:NAT[x],ok:x===k})),exp:'這是「'+k+'」卦，象徵'+NAT[k]+'。'};
+}
+function newQuiz(type){
+  const pool=shuffle(store.get('yi.qwrong',[]).slice()).slice(0,2);
+  while(pool.length<5){const n=rnd(64)+1; if(!pool.includes(n)) pool.push(n);}
+  shuffle(pool);
+  quiz={type,i:0,score:0,pick:null,qs:pool.map(n=>makeQ(type==='mix'?['name','tri','nat'][rnd(3)]:type,n))};
+}
+function answerQ(k){
+  if(!quiz||quiz.pick!=null) return; const q=quiz.qs[quiz.i]; quiz.pick=k; const ok=q.opts[k].ok; if(ok) quiz.score++;
+  if(q.n){const w=store.get('yi.qwrong',[]); const i=w.indexOf(q.n); if(ok){if(i>=0) w.splice(i,1);} else if(i<0) w.push(q.n); store.set('yi.qwrong',w.slice(-30));}
+}
+function quizHTML(){
+  let h='<section class="scroll"><h2 class="title">小測驗</h2>';
+  if(!quiz){
+    const w=store.get('yi.qwrong',[]).length;
+    return h+'<p>每輪五題。答錯的卦會記下來，之後優先再考，直到答對為止。</p>'+
+      '<div class="row" style="flex-direction:column; gap:12px; margin:18px 0">'+
+      '<button class="btn" data-quiz="name">看卦畫，猜卦名</button><button class="btn" data-quiz="tri">看卦名，選上下卦</button>'+
+      '<button class="btn" data-quiz="nat">八卦的象徵</button><button class="btn ghost" data-quiz="mix">綜合出題</button></div>'+
+      '<p class="muted center">'+(w?'目前有 '+w+' 個卦待加強。':'目前沒有待加強的卦。')+'</p></section>';
+  }
+  if(quiz.i>=quiz.qs.length){
+    const s=quiz.score, n=quiz.qs.length;
+    return h+'<p class="center" style="font-family:var(--kai); font-size:30px; margin:20px 0 6px">答對 '+s+' / '+n+'</p>'+
+      '<p class="center muted">'+(s===n?'全對，很熟了。':s>=3?'不錯，答錯的卦下次會再出現。':'多讀幾次就會記住，答錯的卦下次會再出現。')+'</p>'+
+      '<div class="row" style="margin:18px 0"><button class="btn" data-quiz="'+quiz.type+'">再來一輪</button><button class="btn ghost" data-act="qquit">換題型</button></div></section>';
+  }
+  const q=quiz.qs[quiz.i], done=quiz.pick!=null;
+  h+='<p class="muted center">第 '+(quiz.i+1)+' / '+quiz.qs.length+' 題</p><p class="center" style="font-size:19px">'+q.prompt+'</p><div class="qshow">'+q.show+'</div><div class="qopts">'+
+    q.opts.map((o,k)=>'<button class="qopt'+(q.small?' small':'')+(done&&o.ok?' right':'')+(done&&k===quiz.pick&&!o.ok?' wrong':'')+'" data-qopt="'+k+'"'+(done?' disabled':'')+'>'+o.label+'</button>').join('')+'</div>';
+  if(done) h+='<div class="tipbox"><b>'+(q.opts[quiz.pick].ok?'答對了':'答錯了')+'</b><br>'+esc(q.exp)+(q.n?'<br><button class="link" data-gua="'+q.n+'">細讀這一卦</button>':'')+'</div>'+
+    '<p class="center"><button class="btn" data-act="qnext">'+(quiz.i+1<quiz.qs.length?'下一題':'看結果')+'</button></p>';
+  return h+'<p class="center"><button class="link" data-act="qquit">結束測驗</button></p></section>';
 }
 
 /* 細讀 */
@@ -531,6 +683,9 @@ function detailHTML(d){
   const cuo=BYBIN[flip(g.bin,[0,1,2,3,4,5])], zong=BYBIN[g.bin.split('').reverse().join('')];
   const hu=BYBIN[g.bin.slice(1,4)+g.bin.slice(2,5)];
   let h='<section class="scroll"><p><button class="link" data-act="back">← 返回</button></p>'+guaHead(g,mv)+
+    '<div class="row" style="margin:8px 0 2px"><button class="btn ghost small" data-act="fav" data-n="'+g.n+'">'+(inSet('yi.fav',g.n)?'★ 已收藏':'☆ 收藏')+'</button>'+
+    '<button class="btn ghost small" data-act="mast" data-n="'+g.n+'">'+(inSet('yi.mast',g.n)?'✓ 已熟（取消）':'標為已熟')+'</button></div>'+
+    (g.xu?'<div class="imgbox"><b>卦序</b>　'+esc(g.xu)+'</div>':'')+
     (g.img?'<div class="imgbox"><b>卦象</b>　上卦'+g.up+'為'+NAT[g.up]+'，下卦'+g.lo+'為'+NAT[g.lo]+'。'+esc(g.img)+'</div>':'');
   if(d.zn){const z=GUAS[d.zn-1]; h+='<p class="center muted">之卦：<button class="link" data-gua="'+z.n+'">'+esc(z.name)+'（'+esc(z.full)+'）</button></p>';}
   h+='<h3>卦辭</h3><p class="lead">整個卦的總斷語。先讀這裡，掌握這一卦的大方向與吉凶。</p>'+P(g.gua,g.guaB)+
@@ -547,6 +702,8 @@ function detailHTML(d){
      (g.story?'<h3>歷史典故</h3><p class="lead">用一個故事體會這一卦說的處境。</p><p><b style="font-family:var(--kai);font-size:19px">'+esc(g.story.title)+'</b></p><p>'+esc(g.story.text)+'</p>':'')+
      '<h3>相關的卦</h3><p class="lead">同一件事換個角度看。點卦畫可前往該卦。</p><div class="rels">'+
      rel('本卦',g,'目前這一卦',true)+rel('錯卦',cuo,'六爻陰陽全反，看事情的對立面')+rel('綜卦',zong,'整個卦上下顛倒，換個立場看')+rel('互卦',hu,'取二三四爻為下卦、三四五爻為上卦，看事情的內在')+'</div>'+
+     '<h3>我的筆記</h3><p class="lead">寫下你對這一卦的體會、聯想到的事，輸入後自動儲存，會隨紀錄一起匯出。</p>'+
+     '<textarea data-note-gua="'+g.n+'" placeholder="寫下你的筆記…">'+esc(store.get('yi.notes',{})[g.n]||'')+'</textarea>'+
      '<div class="navgua"><button class="btn ghost" data-gua="'+(g.n===1?64:g.n-1)+'">← '+esc(GUAS[g.n===1?63:g.n-2].name)+'</button>'+
      '<button class="btn ghost" data-gua="'+(g.n===64?1:g.n+1)+'">'+esc(GUAS[g.n===64?0:g.n].name)+' →</button></div></section>';
   return h;
@@ -561,13 +718,13 @@ function rel(lbl,g,note,self){
 function histHTML(){
   const h=store.get('yi.hist',[]);
   let s='<section class="scroll"><h2 class="title">卜卦紀錄</h2>';
-  const io='<div class="row" style="margin-top:18px"><button class="btn ghost small" data-act="export"'+(h.length?'':' disabled')+'>匯出紀錄</button><button class="btn ghost small" data-act="import">匯入紀錄</button></div>'+
-    '<p class="center muted" id="iomsg">紀錄只存在這台裝置。要搬到另一台：在這裡匯出檔案，到另一台按匯入，會自動合併、不重複。</p><input type="file" id="impfile" accept=".json,application/json" class="hide">';
+  const io='<div class="row" style="margin-top:18px"><button class="btn ghost small" data-act="export"'+'>匯出紀錄與筆記</button><button class="btn ghost small" data-act="import">匯入紀錄</button></div>'+
+    '<p class="center muted" id="iomsg">紀錄、筆記與學習進度只存在這台裝置。要搬到另一台：在這裡匯出檔案，到另一台按匯入，會自動合併、不重複。</p><input type="file" id="impfile" accept=".json,application/json" class="hide">';
   if(!h.length) return s+'<p class="center muted">尚無紀錄。抽過的每日一卦與問事卜卦都會記在這裡。</p>'+io+'</section>';
   s+=h.map((r,i)=>{const g=GUAS[r.n-1], z=r.zn?GUAS[r.zn-1]:null;
     return '<div class="hist"><button class="cell" style="padding:6px 8px" data-hist="'+i+'">'+hexHTML(g.bin,'s',r.moving)+'</button>'+
     '<div class="info"><div class="q"><span class="tag">'+esc(r.type)+'</span><b>'+esc(g.name)+'</b>'+(z?' → '+esc(z.name):'')+'</div>'+
-    '<div class="q">'+esc(r.q||'（未寫問題）')+'</div><div class="d">'+fmtTime(r.t)+'</div></div>'+
+    '<div class="q">'+esc(r.q||'（未寫問題）')+'</div><div class="d">'+fmtTime(r.t)+(r.note?'　<span class="tag">有解讀</span>':'')+(r.after?'<span class="tag">已回顧</span>':'')+'</div></div>'+
     '<button class="btn ghost small" data-del="'+i+'">刪除</button></div>';}).join('');
   return s+io+'<p class="center"><button class="btn ghost small" data-act="clear">清空全部紀錄</button></p></section>';
 }
@@ -586,7 +743,16 @@ main.addEventListener('click',e=>{
     else{b.dataset.sure='1'; b.textContent='確定刪除？';}
     return;
   }
+  if(b.dataset.lt){learnTab=b.dataset.lt; render(); return;}
+  if(b.dataset.lm){listMode=b.dataset.lm; render(); return;}
+  if(b.dataset.quiz){newQuiz(b.dataset.quiz); render(); return;}
+  if(b.dataset.qopt!=null){answerQ(+b.dataset.qopt); render(); return;}
+  if(b.dataset.set){const [k,v]=b.dataset.set.split('='); SET[k]=k==='fs'?+v:v==='1'; store.set('yi.set',SET); applySet(); render(); return;}
   const a=b.dataset.act;
+  if(a==='fav'||a==='mast'){togSet(a==='fav'?'yi.fav':'yi.mast',+b.dataset.n); const y=window.scrollY; render(); window.scrollTo(0,y); return;}
+  if(a==='qnext'){quiz.i++; quiz.pick=null; render(); window.scrollTo(0,0); return;}
+  if(a==='qquit'){quiz=null; render(); return;}
+  if(a==='setclose'){showSet=false; render(); return;}
   if(a==='daily'){const n=rnd(64)+1; store.set('yi.daily',{date:today(),n}); addHist({t:Date.now(),type:'每日',q:'',n,moving:[],zn:null}); render();}
   else if(a==='back'){detail=detail.from||null; render(); window.scrollTo(0,0);}
   else if(a==='reset'){askState=null; render();}
@@ -606,7 +772,7 @@ main.addEventListener('click',e=>{
     }else render();
   }
   else if(a==='export'){
-    const blob=new Blob([JSON.stringify({app:'yi64',version:1,exported:new Date().toISOString(),records:store.get('yi.hist',[])},null,1)],{type:'application/json'});
+    const blob=new Blob([JSON.stringify({app:'yi64',version:2,exported:new Date().toISOString(),records:store.get('yi.hist',[]),notes:store.get('yi.notes',{}),read:store.get('yi.read',[]),mast:store.get('yi.mast',[]),fav:store.get('yi.fav',[])},null,1)],{type:'application/json'});
     const u=URL.createObjectURL(blob), l=document.createElement('a'); l.href=u; l.download='六十四卦紀錄-'+today()+'.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000);
   }
   else if(a==='import'){$('#impfile').click();}
@@ -617,6 +783,9 @@ main.addEventListener('click',e=>{
 });
 function keepQ(){const q=$('#q'); if(q&&askState) askState.q=q.value.trim();}
 main.addEventListener('input',e=>{
+  const d=e.target.dataset;
+  if(d.noteGua){const o=store.get('yi.notes',{}); const v=e.target.value; if(v.trim()) o[d.noteGua]=v; else delete o[d.noteGua]; store.set('yi.notes',o); return;}
+  if(d.recT){updRec(+d.recT,d.recF,e.target.value); return;}
   if(e.target.id==='fq'){listFilter.q=e.target.value; $('#grid').innerHTML=gridHTML();}
   else if(e.target.id==='q'&&askState){askState.q=e.target.value;}
 });
@@ -628,12 +797,21 @@ function importFile(f){
     try{
       const j=JSON.parse(rd.result); const arr=(Array.isArray(j)?j:j.records)||[];
       const cur=store.get('yi.hist',[]), key=r=>r.t+'_'+r.n, seen=new Set(cur.map(key)); let add=0;
-      for(const r of arr){ if(!validRec(r)||seen.has(key(r))) continue; seen.add(key(r));
+      for(const r of arr){ if(!validRec(r)) continue;
+        if(seen.has(key(r))){const ex=cur.find(x=>key(x)===key(r)); for(const f of ['note','after']) if(ex&&!ex[f]&&typeof r[f]==='string'&&r[f]) ex[f]=r[f].slice(0,5000); continue;}
+        seen.add(key(r));
         const o={t:r.t,type:r.type==='每日'?'每日':'問事',q:String(r.q||'').slice(0,500),n:r.n,zn:r.zn||null,
           moving:Array.isArray(r.moving)?r.moving.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[]};
         if(Array.isArray(r.lines)&&r.lines.length===6&&r.lines.every(v=>v>=6&&v<=9)) o.lines=r.lines;
+        for(const f of ['note','after']) if(typeof r[f]==='string'&&r[f]) o[f]=r[f].slice(0,5000);
         cur.push(o); add++; }
-      cur.sort((a,b)=>b.t-a.t); store.set('yi.hist',cur.slice(0,300)); msg='已匯入 '+add+' 筆新紀錄（檔案內共 '+arr.length+' 筆）。';
+      cur.sort((a,b)=>b.t-a.t); store.set('yi.hist',cur.slice(0,300)); if(!Array.isArray(j)){
+        const okN=v=>Number.isInteger(v)&&v>=1&&v<=64;
+        for(const k of ['read','mast','fav']) if(Array.isArray(j[k])){const a=store.get('yi.'+k,[]); for(const v of j[k]) if(okN(v)&&!a.includes(v)) a.push(v); store.set('yi.'+k,a);}
+        if(j.notes&&typeof j.notes==='object'){const o=store.get('yi.notes',{}); for(const k in j.notes){ if(!okN(+k)||typeof j.notes[k]!=='string') continue; const v=j.notes[k].slice(0,10000);
+          if(!o[k]) o[k]=v; else if(!o[k].includes(v)) o[k]+='\n'+v; } store.set('yi.notes',o);}
+      }
+      msg='已匯入 '+add+' 筆新紀錄（檔案內共 '+arr.length+' 筆），筆記與學習進度也已合併。';
     }catch(e){msg='匯入失敗：這不是六十四卦的紀錄檔。';}
     render(); const m=$('#iomsg'); if(m) m.textContent=msg;
   };
@@ -641,9 +819,12 @@ function importFile(f){
 }
 main.addEventListener('change',e=>{
   if(e.target.id==='impfile'){ if(e.target.files[0]) importFile(e.target.files[0]); return; }
+  if(e.target.id==='fst'){listFilter.st=e.target.value; $('#grid').innerHTML=gridHTML(); return;}
   if(e.target.id==='fup'||e.target.id==='flo'){listFilter[e.target.id==='fup'?'up':'lo']=e.target.value; $('#grid').innerHTML=gridHTML();}
 });
 
+applySet();
+$('#setbtn').addEventListener('click',()=>{showSet=!showSet; render(); if(showSet) window.scrollTo(0,0);});
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
