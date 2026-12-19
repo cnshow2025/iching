@@ -1,5 +1,5 @@
 // 六十四卦：離線快取（先用快取，背景更新）
-const CACHE = 'yi64-v6';
+const CACHE = 'yi64-v7';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png',

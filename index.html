@@ -162,6 +162,23 @@ button.relc:hover{background:#fff8e2; border-color:var(--red)}
 .relc .rn{font-family:var(--kai); font-size:22px; line-height:1.9; margin-top:8px}
 .relc .rf{font-size:13px; color:var(--ink3)}
 .relc .rd{font-size:13px; color:var(--ink2)}
+.lead{color:var(--ink3); font-size:14.5px; margin:-2px 0 8px}
+ol.steps{margin:6px 0 0; padding-left:1.5em}
+ol.steps li{margin:.35em 0}
+ol.steps li::marker{color:var(--red); font-family:var(--kai); font-weight:700}
+.tri8{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0}
+@media (max-width:640px){.tri8{grid-template-columns:repeat(2,1fr)} nav.tabs button{font-size:16.5px; letter-spacing:.04em}}
+.tric{background:rgba(255,252,240,.55); border:1px solid var(--line); border-radius:3px; padding:10px 6px 8px; text-align:center; line-height:1.5}
+.tric .tn{font-family:var(--kai); font-size:24px; line-height:1.9; display:block; margin-top:4px}
+.tric small{display:block; color:var(--ink2); font-size:13.5px}
+.hex.t{--w:56px; --h:8px; --g:5px}
+table.pos{width:100%; border-collapse:collapse; font-size:15.5px; margin:8px 0}
+table.pos td,table.pos th{border-bottom:1px dashed var(--line); padding:6px 4px; text-align:left; vertical-align:top}
+table.pos th{font-family:var(--kai); color:var(--red2); white-space:nowrap}
+.eg{display:flex; gap:16px; align-items:center; justify-content:center; flex-wrap:wrap; margin:10px 0}
+.eg .brace{font-size:14.5px; color:var(--ink2); line-height:2.5}
+.tipbox ol b{font-family:inherit; font-size:inherit; letter-spacing:0; color:var(--red2)}
+.tric .tn{margin-top:12px}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -179,6 +196,7 @@ footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26
   <button data-v="ask">問卦</button>
   <button data-v="list">卦典</button>
   <button data-v="hist">紀錄</button>
+  <button data-v="guide">入門</button>
 </nav>
 <main id="main"></main>
 <footer>易為君子謀。卦象是一面鏡子，用來提醒與反省，決定仍在自己。</footer>
@@ -263,7 +281,7 @@ function nameZY(g){const rd=(NAME_ZY[g.name]||'').split(' '); return Array.from(
 /* 卦畫：bin 由下而上；moving 為動爻索引陣列 */
 function hexHTML(bin,cls,moving){
   let h='<span class="hex '+(cls||'')+'">';
-  for(let i=0;i<6;i++){
+  for(let i=0;i<bin.length;i++){
     const mv=moving&&moving.includes(i);
     const yang=bin[i]==='1';
     h+='<span class="yao'+(mv?' mv':'')+'"'+(mv?' data-m="'+(yang?'○':'✕')+'"':'')+'>'+(yang?'<i></i>':'<i></i><i></i>')+'</span>';
@@ -299,7 +317,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(b
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   if(detail){main.innerHTML=detailHTML(detail); return;}
-  main.innerHTML=({today:todayHTML,ask:askHTML,list:listHTML,hist:histHTML})[view]();
+  main.innerHTML=({today:todayHTML,ask:askHTML,list:listHTML,hist:histHTML,guide:guideHTML})[view]();
 }
 
 /* 今日 */
@@ -358,14 +376,89 @@ function resultHTML(r){
   h+='<div class="pair"><div class="one"><div class="lbl">本卦</div>'+hexHTML(g.bin,'m',mv)+'<div class="gn">'+nameZY(g)+'</div><div class="lbl">'+esc(g.full)+'</div></div>';
   if(z) h+='<div class="arrow">→</div><div class="one"><div class="lbl">之卦</div>'+hexHTML(z.bin,'m')+'<div class="gn">'+nameZY(z)+'</div><div class="lbl">'+esc(z.full)+'</div></div>';
   h+='</div>';
-  if(r.lines) h+='<div class="tipbox"><b>怎麼看</b><br>'+esc(readingRule(g,mv,z))+'</div>';
+  h+=stepsHTML(r,g,mv,z);
   h+='<p class="orig center">'+zy(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>';
   mv.forEach(i=>{const y=g.yao[i]; h+='<div class="yaoitem mv"><div class="orig">'+zy(y.t)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
   if(mv.length===6&&g.yong) h+='<div class="yaoitem mv"><div class="orig">'+zy(g.yong.t)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
-  h+='<div class="tipbox"><b>遇事提醒</b><br>'+esc(g.tip)+'</div>';
+  h+='<div class="tipbox"><b>本卦提醒（現況）</b><br>'+esc(g.tip)+'</div>';
+  if(z) h+='<div class="tipbox"><b>之卦提醒（趨向）・'+esc(z.name)+'</b><br>'+esc(z.tip)+'</div>';
   h+='<div class="row"><button class="btn" data-gua="'+g.n+'" data-mv="'+mv.join(',')+'" data-zn="'+(r.zn||'')+'">細讀本卦</button>';
   if(z) h+='<button class="btn ghost" data-gua="'+z.n+'">讀之卦 '+esc(z.name)+'</button>';
   return h+'</div>';
+}
+
+function stepsHTML(r,g,mv,z){
+  const L=[];
+  L.push('<b>先看本卦「'+esc(g.name)+'」</b>：它描述你所問之事的現況與整體形勢。讀下面的卦辭與白話，再看「本卦提醒」。');
+  if(!r.lines){
+    L.push('<b>讀大象傳</b>：按「細讀本卦」，大象傳會告訴你在這種處境下該怎麼做。');
+  }else if(!mv.length){
+    L.push('<b>這次沒有動爻</b>：表示局面相對穩定，短期內不會大變。'+esc(readingRule(g,mv,z)));
+  }else{
+    L.push('<b>再看動爻（紅色標 ○ 或 ✕ 的爻）</b>：動爻是這件事正在變化的關鍵點。'+esc(readingRule(g,mv,z)));
+    L.push('<b>最後看之卦「'+esc(z.name)+'」</b>：動爻陰陽互換後得到的卦，代表事情往後的趨向。看「之卦提醒」，需要時再點「讀之卦」。');
+  }
+  L.push('<b>對回你的問題</b>：把卦當成一面鏡子，問自己三件事——卦裡說的處境，像不像我現在的情況？它提醒我留意什麼？我接下來可以調整哪一個做法？');
+  return '<div class="tipbox"><b>解讀步驟</b><ol class="steps">'+L.map(x=>'<li>'+x+'</li>').join('')+'</ol>'+
+    '<p class="muted" style="margin:.4em 0 0">不熟悉名詞？到「入門」頁有完整說明。</p></div>';
+}
+
+/* 入門 */
+const TRI_INFO=[['乾','ㄑㄧㄢˊ','健：剛健、主動','父'],['坤','ㄎㄨㄣ','順：柔順、承載','母'],['震','ㄓㄣˋ','動：發動、奮起','長男'],['巽','ㄒㄩㄣˋ','入：滲透、順從','長女'],['坎','ㄎㄢˇ','陷：險難、流動','中男'],['離','ㄌㄧˊ','麗：光明、依附','中女'],['艮','ㄍㄣˋ','止：停止、安定','少男'],['兌','ㄉㄨㄟˋ','說：喜悅、交流','少女']];
+function guideHTML(){
+  const tri=TRI_INFO.map(([k,z,d,f])=>'<div class="tric">'+hexHTML(TRI[k],'t')+'<span class="tn"><ruby>'+k+'<rt>'+z+'</rt></ruby></span><small>象徵：'+NAT[k]+'</small><small>'+d+'</small><small>家中：'+f+'</small></div>').join('');
+  const eg=GUAS[2];
+  return '<section class="scroll"><h2 class="title">易經入門</h2>'+
+  '<p>《易經》用六十四個卦，描述人會遇到的六十四種處境，以及在每種處境裡怎麼做比較妥當。它不是替你預言結果，而是幫你看清形勢、提醒該注意的事。下面六段，由淺入深，讀完就能看懂這個 App 裡的每一頁。</p>'+
+
+  '<h3>一、陰與陽：兩種爻</h3>'+
+  '<p>卦是由一橫一橫的「爻」（ㄧㄠˊ）疊成的。爻只有兩種：</p>'+
+  '<div class="eg"><div class="center">'+hexHTML('1','t')+'<div class="brace">陽爻（一整橫）<br>剛、動、進、明</div></div><div class="center">'+hexHTML('0','t')+'<div class="brace">陰爻（中間斷開）<br>柔、靜、退、暗</div></div></div>'+
+  '<p>陰陽沒有好壞之分，重點在是否用在對的時間、對的位置。爻辭裡陽爻稱「九」、陰爻稱「六」，例如「九二」是第二爻為陽，「六四」是第四爻為陰。</p>'+
+
+  '<h3>二、八卦：八個基本符號</h3>'+
+  '<p>三個爻疊起來是一個「三爻卦」，共有八種，就是八卦。每個都有代表的自然景象與性質，這是讀懂所有卦的基礎：</p>'+
+  '<div class="tri8">'+tri+'</div>'+
+  '<p class="muted">口訣：乾三連、坤六斷、震仰盂、艮覆碗、離中虛、坎中滿、兌上缺、巽下斷。</p>'+
+
+  '<h3>三、兩個八卦疊成一卦</h3>'+
+  '<p>把兩個三爻卦上下相疊，就成為六爻的卦，八乘八共六十四卦。在下的叫下卦（內卦），多指自己、內部、事情的前半；在上的叫上卦（外卦），多指對方、外部、事情的後半。</p>'+
+  '<div class="eg">'+hexHTML(eg.bin,'')+'<div class="brace">上卦：'+eg.up+'（'+NAT[eg.up]+'）<br>下卦：'+eg.lo+'（'+NAT[eg.lo]+'）</div></div>'+
+  '<p>例如上面是「'+esc(eg.full)+'」：雲（水）在上、雷在下，雷已經在動，雨卻還沒降下來，所以屯卦講的是「萬事起頭難」。卦的全名多半就是「上卦的象＋下卦的象＋卦名」，看到全名就能畫出卦。</p>'+
+
+  '<h3>四、六爻的位置</h3>'+
+  '<p>爻要<b>由下往上</b>數。六個位置像事情發展的六個階段，也像一個組織裡由基層到頂端的六個位置：</p>'+
+  '<table class="pos">'+
+  '<tr><th>上爻</th><td>事情的盡頭、過了頭；退位的長者。常提醒物極必反。</td></tr>'+
+  '<tr><th>五爻</th><td>最尊貴的位置，主導者、決策者。多半是一卦中最好的一爻。</td></tr>'+
+  '<tr><th>四爻</th><td>剛進入上卦，靠近主導者；位高而須謹慎，多戒懼。</td></tr>'+
+  '<tr><th>三爻</th><td>下卦的頂端，上下交接、將進未進；處境多艱險。</td></tr>'+
+  '<tr><th>二爻</th><td>下卦的中心，踏實做事的中堅；多得稱讚。</td></tr>'+
+  '<tr><th>初爻</th><td>事情剛開始、潛伏未顯；基層、新人。多勸人不要急。</td></tr>'+
+  '</table>'+
+  '<p>二爻與五爻分別在下卦、上卦的正中間，稱為「得中」，處事不偏，所以通常比較吉利。</p>'+
+
+  '<h3>五、一個卦的內容怎麼讀</h3>'+
+  '<table class="pos">'+
+  '<tr><th>卦辭</th><td>整個卦的總斷語，先讀這裡。</td></tr>'+
+  '<tr><th>彖傳</th><td>解釋卦辭「為什麼」這樣說。彖讀ㄊㄨㄢˋ。</td></tr>'+
+  '<tr><th>大象傳</th><td>從上下卦的景象，教人「該怎麼做」。</td></tr>'+
+  '<tr><th>爻辭</th><td>六個階段各自的情況與吉凶。</td></tr>'+
+  '<tr><th>小象</th><td>每爻後面的「象曰」，簡短解釋那句爻辭。</td></tr>'+
+  '</table>'+
+  '<p>初學建議的順序：<b>卦辭 → 遇事提醒 → 大象傳 → 名家心得 → 歷史典故</b>，先抓住這一卦在講什麼處境；六爻可以之後再逐爻細讀。每天讀「今日」的一卦，兩個多月就能把六十四卦走過一遍。</p>'+
+
+  '<h3>六、怎麼用卦來看事情</h3>'+
+  '<ol class="steps">'+
+  '<li><b>把問題想清楚</b>：一次問一件事，愈具體愈好。</li>'+
+  '<li><b>起卦</b>：在「問卦」擲三枚銅錢六次，由下而上得到六爻，這是「本卦」，代表現況。</li>'+
+  '<li><b>看動爻</b>：擲出三個背（九，老陽 ○）或三個字（六，老陰 ✕）的爻會變，稱為動爻，是事情正在變化的關鍵。</li>'+
+  '<li><b>看之卦</b>：把動爻陰陽互換得到的新卦，代表事情往後的趨向。沒有動爻就只看本卦。</li>'+
+  '<li><b>對回自己</b>：卦說的處境像不像現在？它提醒什麼？我可以調整哪個做法？</li>'+
+  '</ol>'+
+  '<p>另外，每卦最下面的「相關的卦」提供三個換角度的看法：<b>錯卦</b>（陰陽全反）看對立面，<b>綜卦</b>（上下顛倒）換個立場，<b>互卦</b>（中間四爻所藏）看內在的因素。</p>'+
+  '<div class="tipbox"><b>一點提醒</b><br>同一件事不要反覆卜問；卦象是提醒與反省的工具，重大決定仍要靠事實、專業意見與自己的判斷。</div>'+
+  '</section>';
 }
 
 /* 卦典 */
@@ -393,18 +486,18 @@ function detailHTML(d){
   const hu=BYBIN[g.bin.slice(1,4)+g.bin.slice(2,5)];
   let h='<section class="scroll"><p><button class="link" data-act="back">← 返回</button></p>'+guaHead(g,mv);
   if(d.zn){const z=GUAS[d.zn-1]; h+='<p class="center muted">之卦：<button class="link" data-gua="'+z.n+'">'+esc(z.name)+'（'+esc(z.full)+'）</button></p>';}
-  h+='<h3>卦辭</h3>'+P(g.gua,g.guaB)+
+  h+='<h3>卦辭</h3><p class="lead">整個卦的總斷語。先讀這裡，掌握這一卦的大方向與吉凶。</p>'+P(g.gua,g.guaB)+
      '<div class="tipbox"><b>遇事提醒</b><br>'+esc(g.tip)+'</div>'+
-     '<h3>彖傳</h3>'+P(g.tuan,g.tuanB)+
-     '<h3>大象傳</h3>'+P(g.xiang,g.xiangB)+
-     '<h3>六爻</h3><p class="muted">由下而上：初爻為事之始，上爻為事之終。</p>';
+     '<h3>彖傳</h3><p class="lead">解釋卦辭：從卦的結構說明「為什麼」這樣斷。想知道道理時讀這段。</p>'+P(g.tuan,g.tuanB)+
+     '<h3>大象傳</h3><p class="lead">從上下兩卦的自然景象，教人在這種處境下「該怎麼做」。最適合拿來當行動的指引。</p>'+P(g.xiang,g.xiangB)+
+     '<h3>六爻</h3><p class="lead">一卦分成六個階段或位置，由下而上：初爻是事情剛開始，上爻是到了盡頭。平時學習可逐爻讀；卜卦有動爻時，重點看標示「動爻」的那幾爻。每爻的「象曰」是對這句爻辭的簡短解釋。</p>';
   g.yao.forEach((y,i)=>{h+='<div class="yaoitem'+(mv.includes(i)?' mv':'')+'">'+(mv.includes(i)?'<span class="tag">動爻</span>':'')+
     '<div class="orig">'+zy(y.t)+'</div><div class="xiao">象曰：'+zy(y.x)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
   if(g.yong) h+='<div class="yaoitem"><div class="orig">'+zy(g.yong.t)+'</div><div class="xiao">象曰：'+zy(g.yong.x)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
-  h+='<h3>名家心得</h3>'+g.xin.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
+  h+='<h3>名家心得</h3><p class="lead">歷代注家怎麼理解這一卦，幫你把原文連到為人處事的道理。</p>'+g.xin.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
      '<p class="muted">以上為融匯王弼、孔穎達、程頤、朱熹、王夫之等歷代注家觀點後的白話整理，非逐字引文。</p>'+
-     (g.story?'<h3>歷史典故</h3><p><b style="font-family:var(--kai);font-size:19px">'+esc(g.story.title)+'</b></p><p>'+esc(g.story.text)+'</p>':'')+
-     '<h3>相關的卦</h3><p class="muted">點卦畫可前往該卦。</p><div class="rels">'+
+     (g.story?'<h3>歷史典故</h3><p class="lead">用一個故事體會這一卦說的處境。</p><p><b style="font-family:var(--kai);font-size:19px">'+esc(g.story.title)+'</b></p><p>'+esc(g.story.text)+'</p>':'')+
+     '<h3>相關的卦</h3><p class="lead">同一件事換個角度看。點卦畫可前往該卦。</p><div class="rels">'+
      rel('本卦',g,'目前這一卦',true)+rel('錯卦',cuo,'六爻陰陽全反，看事情的對立面')+rel('綜卦',zong,'整個卦上下顛倒，換個立場看')+rel('互卦',hu,'取二三四爻為下卦、三四五爻為上卦，看事情的內在')+'</div>'+
      '<div class="navgua"><button class="btn ghost" data-gua="'+(g.n===1?64:g.n-1)+'">← '+esc(GUAS[g.n===1?63:g.n-2].name)+'</button>'+
      '<button class="btn ghost" data-gua="'+(g.n===64?1:g.n+1)+'">'+esc(GUAS[g.n===64?0:g.n].name)+' →</button></div></section>';
