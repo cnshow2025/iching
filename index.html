@@ -223,6 +223,35 @@ body.dark .coin::before{background:#241f19}
 body.dark .ytags .tag.ok{border-color:#8fae78; color:#a9c692}
 body.dark .ytags .tag.no{border-color:#b89a6c; color:#d0b488}
 body.dark select option{background:#241f19}
+.tree{display:grid; grid-template-columns:repeat(8,1fr); gap:6px 2px; margin:10px 0; align-items:end}
+.tree .cap{grid-column:span 8; font-family:var(--kai); color:var(--red2); font-size:16px; border-top:1px dashed var(--line); padding-top:6px; text-align:left}
+.tree .nd{text-align:center; font-size:12px; line-height:1.35; color:var(--ink2)}
+.tree .nd b{display:block; margin-top:3px; font-family:var(--kai); font-size:17px; color:var(--ink); font-weight:400}
+.tree .nd.pop{animation:pop .7s ease}
+@keyframes pop{from{opacity:0; transform:translateY(-10px) scale(.7)} to{opacity:1; transform:none}}
+.hex.s .yao.hl i,.hex.m .yao.hl i,.hex.t .yao.hl i{background:var(--red)}
+.pickrow{display:grid; grid-template-columns:repeat(8,1fr); gap:4px; margin:4px 0 10px}
+.pickrow button{background:rgba(255,252,240,.55); border:1px solid var(--line); border-radius:3px; padding:6px 0 3px; font-family:var(--kai); font-size:16px; line-height:1.3; display:flex; flex-direction:column; align-items:center; gap:4px; color:inherit}
+.pickrow button.on{background:var(--wood); color:#f6e8c8; border-color:var(--wood)}
+.pickrow button.on .yao i{background:#f6e8c8}
+table.t88{width:100%; border-collapse:collapse; table-layout:fixed; margin:10px 0; font-size:13px}
+table.t88 th{font-family:var(--kai); font-weight:400; color:var(--red2); padding:3px 0; font-size:13.5px}
+table.t88 td{border:1px solid var(--line); padding:0; text-align:center}
+table.t88 td button{width:100%; background:none; border:0; padding:6px 0; font-family:var(--kai); font-size:13.5px; color:inherit; line-height:1.2}
+table.t88 td.on{background:var(--red)} table.t88 td.on button{color:#fbeed3}
+table.t88 td.hlr,table.t88 td.hlc{background:rgba(165,48,28,.1)}
+.flipbox{display:flex; align-items:center; justify-content:center; gap:22px; margin:14px 0; min-height:150px}
+.flipbox .side{text-align:center; min-width:120px}
+#flipper{display:inline-block; transition:transform 1.2s ease, opacity .5s ease}
+.xirow{display:grid; grid-template-columns:repeat(12,1fr); gap:3px; margin:12px 0}
+.xirow button{background:none; border:1px solid transparent; border-radius:3px; padding:4px 0; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:11px; color:var(--ink3)}
+.xirow button.on{border-color:var(--red); background:rgba(165,48,28,.1); color:var(--red2)}
+.xirow .hex{--w:22px; --h:3px; --g:2px}
+.song{font-family:var(--kai); font-size:21px; line-height:2.5}
+@media (max-width:640px){.song,.song .link{font-size:16.5px!important} .song .link{padding:0}}
+.song .link{font-family:var(--kai); font-size:21px; text-decoration:none; border-bottom:1px dotted var(--red)}
+body.dark .pickrow button{background:rgba(255,255,255,.05)}
+body.dark .pickrow button.on{background:#ece2cc; color:#1c1814} body.dark .pickrow button.on .yao i{background:#1c1814}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -379,7 +408,7 @@ function setHTML(){
     '<div class="row"><span class="lbl">深色模式</span>'+seg('dark',[[0,'關'],[1,'開']])+'</div>'+
     '<p class="center"><button class="btn ghost small" data-act="setclose">關閉設定</button></p></section>';
 }
-function go(v){view=v; detail=null; render(); window.scrollTo(0,0);}
+function go(v){stopMem(); view=v; detail=null; render(); window.scrollTo(0,0);}
 function openGua(n,opt){markRead(n); detail=Object.assign({n},opt||{}); render(); window.scrollTo(0,0);}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button'); if(b) go(b.dataset.v);});
 
@@ -623,8 +652,93 @@ function sceneHTML(){
 
 /* 學習：入門／測驗 */
 function learnHTML(){
-  const seg='<div class="row" style="margin:4px 0 0"><span class="seg"><button data-lt="guide" class="'+(learnTab==='guide'?'on':'')+'">入門</button><button data-lt="quiz" class="'+(learnTab==='quiz'?'on':'')+'">小測驗</button></span></div>';
-  return seg+(learnTab==='quiz'?quizHTML():guideHTML());
+  const seg='<div class="row" style="margin:4px 0 0"><span class="seg"><button data-lt="guide" class="'+(learnTab==='guide'?'on':'')+'">入門</button><button data-lt="mem" class="'+(learnTab==='mem'?'on':'')+'">記憶法</button><button data-lt="quiz" class="'+(learnTab==='quiz'?'on':'')+'">小測驗</button></span></div>';
+  return seg+(learnTab==='quiz'?quizHTML():learnTab==='mem'?memHTML():guideHTML());
+}
+/* 記憶法 */
+const mem={step:0,up:'坎',lo:'震',pair:0,xi:0}; let memTimer=null;
+function stopMem(){if(memTimer){clearInterval(memTimer); memTimer=null;}}
+const SIXIANG={'11':'太陽','10':'少陰','01':'少陽','00':'太陰'};
+const XIAOXI=[[24,'十一月','冬至，一陽生'],[19,'十二月','二陽'],[11,'正月','三陽，立春'],[34,'二月','四陽'],[43,'三月','五陽'],[1,'四月','六陽全滿'],[44,'五月','夏至，一陰生'],[33,'六月','二陰'],[12,'七月','三陰，立秋'],[20,'八月','四陰'],[23,'九月','五陰'],[2,'十月','六陰全滿']];
+const SONG=[[1,2,3,4,5,6,7,'，',8,9,'兮',10,11,12,'。'],[13,14,15,16,17,'，',18,19,20,'兮',21,22,'。'],[23,24,25,26,27,'，',28,29,30,'三十備。'],[31,32,33,'兮及',34,'，',35,'與',36,37,38,'。'],[39,40,41,42,43,44,45,'，',46,47,48,49,50,51,'繼。'],[52,53,54,55,56,57,'，',58,59,60,'兮',61,'至。'],[62,63,'兼',64,'，是為下經三十四。']];
+function levelBins(n){let a=['']; for(let i=0;i<n;i++) a=a.flatMap(x=>[x+'1',x+'0']); return a;}
+function triHL(k,idx){return '<span class="hex t">'+TRI[k].split('').map((c,i)=>'<span class="yao'+(i===idx?' hl':'')+'">'+(c==='1'?'<i></i>':'<i></i><i></i>')+'</span>').join('')+'</span>';}
+function pairKind(a,b){return a.bin.split('').reverse().join('')===b.bin?'zong':'cuo';}
+function memHTML(){
+  const st=mem.step;
+  let tree='<div class="tree"><div class="cap">太極：一切的起點，還沒有分陰陽</div>';
+  const caps=['','兩儀：加一爻，分出陽與陰','四象：再往上加一爻，二分為四','八卦：再往上加一爻，四分為八'];
+  for(let lv=1;lv<=st;lv++){
+    tree+='<div class="cap">'+caps[lv]+'</div>'+levelBins(lv).map(b=>{
+      const v=parseInt(b,2);
+      const lab=lv===1?'<b>'+(b==='1'?'陽':'陰')+'</b>'+b:lv===2?'<b style="font-size:14px">'+SIXIANG[b]+'</b>'+b:'<b>'+TRINAME[b]+'</b>'+(8-v)+'・'+NAT[TRINAME[b]]+'<br>'+b;
+      return '<div class="nd'+(lv===st?' pop':'')+'" style="grid-column:span '+(8>>lv)+'">'+hexHTML(b,'s')+lab+'</div>';}).join('');
+  }
+  tree+='</div>';
+  const sons=[['震',0,'長男'],['坎',1,'中男'],['艮',2,'少男'],['巽',0,'長女'],['離',1,'中女'],['兌',2,'少女']];
+  const g=BYBIN[TRI[mem.lo]+TRI[mem.up]], ks=['乾','兌','離','震','巽','坎','艮','坤'];
+  const prow=(cur,attr)=>'<div class="pickrow">'+ks.map(k=>'<button data-'+attr+'="'+k+'" class="'+(cur===k?'on':'')+'">'+hexHTML(TRI[k],'s')+'<span>'+k+NAT[k]+'</span></button>').join('')+'</div>';
+  const a=GUAS[mem.pair*2], b=GUAS[mem.pair*2+1], kind=pairKind(a,b);
+  const x=XIAOXI[mem.xi], xg=GUAS[x[0]-1];
+  return '<section class="scroll"><h2 class="title">記憶法</h2>'+
+  '<p>六十四卦很有規律，不必一卦一卦硬背。下面六個方法，由八卦到六十四卦，都可以動手操作。</p>'+
+
+  '<h3>一、八卦是「一分為二」分出來的</h3>'+
+  '<p class="lead">由下往上，每加一爻就分成陽、陰兩種：一爻有 2 種，兩爻有 4 種，三爻有 8 種，就是八卦。按「下一步」看它怎麼長出來。</p>'+
+  '<div class="row"><button class="btn ghost small" data-mem="step-"'+(st<=0?' disabled':'')+'>上一步</button><button class="btn small" data-mem="step+"'+(st>=3?' disabled':'')+'>下一步</button><button class="btn ghost small" data-mem="play8">從頭播放</button></div>'+tree+
+  (st>=3?'<p>排出來的順序就是<b>先天數</b>：乾 1、兌 2、離 3、震 4、巽 5、坎 6、艮 7、坤 8。每卦下面那串數字，是把陽爻記成 1、陰爻記成 0，由下往上寫；乾是 111、坤是 000，正好是二進位由 7 倒數到 0。</p>':'<p class="muted">每個圖下面的 1 與 0：陽爻記成 1、陰爻記成 0，由下往上寫。</p>')+
+
+  '<h3>二、看「哪一爻不一樣」</h3>'+
+  '<p class="lead">乾三爻全陽是父，坤三爻全陰是母。其餘六卦都有一爻與另外兩爻不同（紅色那一爻），它在下、中、上，就分別是長、中、少。</p>'+
+  '<div class="tri8" style="grid-template-columns:repeat(3,1fr)">'+sons.map(([k,i,f])=>'<div class="tric">'+triHL(k,i)+'<span class="tn" style="font-size:20px;line-height:1.5">'+k+'（'+NAT[k]+'）</span><small>'+f+'：'+(f[1]==='男'?'一陽':'一陰')+'在'+['下','中','上'][i]+'</small></div>').join('')+'</div>'+
+  '<p class="muted">口訣：乾三連、坤六斷、震仰盂、艮覆碗、離中虛、坎中滿、兌上缺、巽下斷。</p>'+
+
+  '<h3>三、六十四卦是八乘八的方陣</h3>'+
+  '<p class="lead">每一卦都是「上卦＋下卦」。記熟八卦，看到全名就能畫出卦，例如「水雷屯」是上坎（水）、下震（雷）。選一個上卦、一個下卦試試看。</p>'+
+  '<p style="margin:0"><b>上卦</b></p>'+prow(mem.up,'pu')+'<p style="margin:0"><b>下卦</b></p>'+prow(mem.lo,'pl')+
+  '<div class="eg">'+hexHTML(g.bin,'')+'<div><div class="guahead" style="margin:0"><div class="nm" style="font-size:36px">'+nameZY(g)+'</div></div><div class="brace" style="line-height:1.8">第 '+g.n+' 卦・'+esc(g.full)+'<br>上'+g.up+'（'+NAT[g.up]+'）下'+g.lo+'（'+NAT[g.lo]+'）</div><button class="btn ghost small" data-gua="'+g.n+'">細讀此卦</button></div></div>'+
+  '<table class="t88"><tr><th>下＼上</th>'+ks.map(k=>'<th>'+k+'</th>').join('')+'</tr>'+
+    ks.map(lo=>'<tr><th>'+lo+'</th>'+ks.map(up=>{const c=BYBIN[TRI[lo]+TRI[up]]; const on=up===mem.up&&lo===mem.lo;
+      return '<td class="'+(on?'on':up===mem.up?'hlc':lo===mem.lo?'hlr':'')+'"><button data-pick="'+up+lo+'">'+esc(c.name)+'</button></td>';}).join('')+'</tr>').join('')+'</table>'+
+  '<p class="muted">表格橫排是上卦、直排是下卦，點任一格可以選到那一卦。對角線上的八個是上下相同的「八純卦」。</p>'+
+
+  '<h3>四、兩兩成對，只要記三十二組</h3>'+
+  '<p class="lead">卦序裡每兩卦是一對：後一卦是前一卦整個上下顛倒（綜卦）；顛倒後還是自己的，就改成六爻陰陽全反（錯卦）。按「翻轉」看前一卦怎麼變成後一卦。</p>'+
+  '<p class="center" style="margin:6px 0 0">第 '+(mem.pair+1)+' / 32 對：第 '+a.n+'、'+b.n+' 卦</p>'+
+  '<div class="flipbox"><div class="side"><span id="flipper" data-kind="'+kind+'">'+hexHTML(a.bin,'')+'</span></div></div>'+
+  '<p class="center" style="font-family:var(--kai); font-size:24px; margin:0"><span id="flipA">'+esc(a.name)+'</span><span id="flipB" class="hide">　→　'+esc(b.name)+'（'+(kind==='zong'?'上下顛倒':'陰陽全反')+'）</span></p>'+
+  '<div class="row" style="margin-top:10px"><button class="btn ghost small" data-mem="pair-">上一對</button><button class="btn small" data-mem="flip">翻轉</button><button class="btn ghost small" data-mem="pair+">下一對</button></div>'+
+  '<p class="muted">三十二對中，二十八對是上下顛倒；乾坤、頤大過、坎離、中孚小過這四對顛倒後不變，所以是陰陽全反。</p>'+
+
+  '<h3>五、十二消息卦：陽爻的生長與消退</h3>'+
+  '<p class="lead">有十二個卦特別整齊：陽爻從最下面一爻一爻往上長，長滿是乾；然後陰爻再一爻一爻長上來，滿了是坤。古人用它對應一年十二個月（農曆）。</p>'+
+  '<div class="eg">'+hexHTML(xg.bin,'')+'<div><div class="guahead" style="margin:0"><div class="nm" style="font-size:36px">'+nameZY(xg)+'</div></div><div class="brace" style="line-height:1.8">農曆'+x[1]+'<br>'+x[2]+'</div><button class="btn ghost small" data-gua="'+xg.n+'">細讀此卦</button></div></div>'+
+  '<div class="xirow">'+XIAOXI.map((y,i)=>'<button data-xi="'+i+'" class="'+(i===mem.xi?'on':'')+'">'+hexHTML(GUAS[y[0]-1].bin,'s')+GUAS[y[0]-1].name+'</button>').join('')+'</div>'+
+  '<div class="row"><button class="btn ghost small" data-mem="xi-">上個月</button><button class="btn small" data-mem="playxi">播放一年</button><button class="btn ghost small" data-mem="xi+">下個月</button></div>'+
+  '<p class="muted">順序：復、臨、泰、大壯、夬、乾（陽長）；姤、遯、否、觀、剝、坤（陰長）。</p>'+
+
+  '<h3>六、卦名次序歌</h3>'+
+  '<p class="lead">宋代朱熹把六十四卦的順序編成七字一句的歌訣，背熟就記住了卦序。點卦名可以前往該卦。</p>'+
+  '<div class="song">'+SONG.map(L=>{const k=L.findIndex(t=>typeof t==='string'&&t[0]==='，'), f=t=>typeof t==='number'?'<button class="link" data-gua="'+t+'">'+nameZY(GUAS[t-1])+'</button>':t;
+    return '<div><span style="display:inline-block">'+L.slice(0,k+1).map(f).join('')+'</span><span style="display:inline-block">'+L.slice(k+1).map(f).join('')+'</span></div>';}).join('')+'</div>'+
+  '<p class="muted">前三句是上經三十卦，後四句是下經三十四卦。「兮、及、與、兼、繼、至」是湊字數的虛字。</p>'+
+  '</section>';
+}
+function memAct(a){
+  const keep=()=>{const y=window.scrollY; render(); window.scrollTo(0,y);};
+  if(a==='step+'){stopMem(); mem.step=Math.min(3,mem.step+1); keep();}
+  else if(a==='step-'){stopMem(); mem.step=Math.max(0,mem.step-1); keep();}
+  else if(a==='play8'){stopMem(); mem.step=0; keep(); memTimer=setInterval(()=>{ if(view!=='guide'||learnTab!=='mem'||detail||mem.step>=3){stopMem(); return;} mem.step++; keep(); },1500);}
+  else if(a==='pair+'||a==='pair-'){mem.pair=(mem.pair+(a==='pair+'?1:31))%32; keep();}
+  else if(a==='xi+'||a==='xi-'){stopMem(); mem.xi=(mem.xi+(a==='xi+'?1:11))%12; keep();}
+  else if(a==='playxi'){stopMem(); mem.xi=0; keep(); let n=0; memTimer=setInterval(()=>{ if(view!=='guide'||learnTab!=='mem'||detail||++n>=12){stopMem(); return;} mem.xi=n; keep(); },1100);}
+  else if(a==='flip'){
+    const el=$('#flipper'), lb=$('#flipB'); if(!el) return;
+    if(!lb.classList.contains('hide')){keep(); return;}
+    if(el.dataset.kind==='zong'){el.style.transform='rotate(180deg)';}
+    else{el.style.opacity='0'; setTimeout(()=>{const e2=$('#flipper'); if(e2){e2.innerHTML=hexHTML(GUAS[mem.pair*2+1].bin,''); e2.style.opacity='1';}},520);}
+    setTimeout(()=>{const l2=$('#flipB'); if(l2) l2.classList.remove('hide');},el.dataset.kind==='zong'?1200:1000);
+  }
 }
 function others(n,c,max){const s=new Set([n]); while(s.size<c+1) s.add(rnd(max)+1); s.delete(n); return [...s];}
 function makeQ(t,n){
@@ -743,7 +857,13 @@ main.addEventListener('click',e=>{
     else{b.dataset.sure='1'; b.textContent='確定刪除？';}
     return;
   }
-  if(b.dataset.lt){learnTab=b.dataset.lt; render(); return;}
+  if(b.dataset.lt){stopMem(); learnTab=b.dataset.lt; render(); return;}
+  if(b.dataset.mem){memAct(b.dataset.mem); return;}
+  if(b.dataset.pu||b.dataset.pl||b.dataset.pick||b.dataset.xi!=null){
+    stopMem(); if(b.dataset.pu) mem.up=b.dataset.pu; if(b.dataset.pl) mem.lo=b.dataset.pl;
+    if(b.dataset.pick){mem.up=b.dataset.pick[0]; mem.lo=b.dataset.pick[1];} if(b.dataset.xi!=null) mem.xi=+b.dataset.xi;
+    const y=window.scrollY; render(); window.scrollTo(0,y); return;
+  }
   if(b.dataset.lm){listMode=b.dataset.lm; render(); return;}
   if(b.dataset.quiz){newQuiz(b.dataset.quiz); render(); return;}
   if(b.dataset.qopt!=null){answerQ(+b.dataset.qopt); render(); return;}
