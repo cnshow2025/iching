@@ -308,6 +308,9 @@ function GUA(txt){
 function IMAGE(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.img=s.slice(k+1);}
 }
+function NAMEORIG(txt){
+  for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.nm=s.slice(k+1);}
+}
 function XUGUA(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.xu=s.slice(k+1);}
 }
@@ -326,6 +329,7 @@ function STORY(txt){
 <script src="data/story.js"></script>
 <script src="data/image.js"></script>
 <script src="data/xugua.js"></script>
+<script src="data/names.js"></script>
 <script>
 /* ---------- 工具 ---------- */
 const $=s=>document.querySelector(s);
@@ -799,6 +803,7 @@ function detailHTML(d){
   let h='<section class="scroll"><p><button class="link" data-act="back">← 返回</button></p>'+guaHead(g,mv)+
     '<div class="row" style="margin:8px 0 2px"><button class="btn ghost small" data-act="fav" data-n="'+g.n+'">'+(inSet('yi.fav',g.n)?'★ 已收藏':'☆ 收藏')+'</button>'+
     '<button class="btn ghost small" data-act="mast" data-n="'+g.n+'">'+(inSet('yi.mast',g.n)?'✓ 已熟（取消）':'標為已熟')+'</button></div>'+
+    (g.nm?'<div class="imgbox"><b>卦名</b>　'+esc(g.nm)+'</div>':'')+
     (g.xu?'<div class="imgbox"><b>卦序</b>　'+esc(g.xu)+'</div>':'')+
     (g.img?'<div class="imgbox"><b>卦象</b>　上卦'+g.up+'為'+NAT[g.up]+'，下卦'+g.lo+'為'+NAT[g.lo]+'。'+esc(g.img)+'</div>':'');
   if(d.zn){const z=GUAS[d.zn-1]; h+='<p class="center muted">之卦：<button class="link" data-gua="'+z.n+'">'+esc(z.name)+'（'+esc(z.full)+'）</button></p>';}
