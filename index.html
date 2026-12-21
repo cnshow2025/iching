@@ -252,6 +252,13 @@ table.t88 td.hlr,table.t88 td.hlc{background:rgba(165,48,28,.1)}
 .song .link{font-family:var(--kai); font-size:21px; text-decoration:none; border-bottom:1px dotted var(--red)}
 body.dark .pickrow button{background:rgba(255,255,255,.05)}
 body.dark .pickrow button.on{background:#ece2cc; color:#1c1814} body.dark .pickrow button.on .yao i{background:#1c1814}
+.mbox{background:rgba(160,125,40,.1); border:1px solid rgba(150,115,40,.5); border-radius:3px; padding:10px 14px; margin:14px 0}
+.mbox>b{font-family:var(--kai); color:#7a5a12; font-size:18px; letter-spacing:.1em}
+.mtag{display:inline-block; font-family:var(--kai); font-size:15px; border-radius:3px; padding:0 9px; line-height:1.7; margin-left:8px; color:#fff; letter-spacing:.05em}
+.mtag.t0{background:#a5301c} .mtag.t1{background:#4f7040} .mtag.t2{background:#5a6f8a} .mtag.t3{background:#5b4a38} .mtag.t4{background:#8a6a1e}
+.mbox .mw{margin-top:6px; color:var(--ink2); font-size:15.5px}
+.mbox .mw::before{content:"該留意　"; color:var(--red); font-size:13px}
+body.dark .mbox>b{color:#e3c067}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -308,6 +315,9 @@ function GUA(txt){
 function IMAGE(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.img=s.slice(k+1);}
 }
+function MONEY(txt){
+  for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const p=s.split('|'); const g=GUAS[+p[0]-1]; if(g) g.money={tag:p[1],text:p[2],warn:p[3]};}
+}
 function NAMEORIG(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.nm=s.slice(k+1);}
 }
@@ -330,6 +340,7 @@ function STORY(txt){
 <script src="data/image.js"></script>
 <script src="data/xugua.js"></script>
 <script src="data/names.js"></script>
+<script src="data/money.js"></script>
 <script>
 /* ---------- 工具 ---------- */
 const $=s=>document.querySelector(s);
@@ -447,7 +458,7 @@ function guaHead(g,moving){
 
 /* 問卦 */
 function askHTML(){
-  const s=askState||(askState={mode:store.get('yi.mode','coin'),q:'',lines:[],coins:null,done:null});
+  const s=askState||(askState={mode:store.get('yi.mode','coin'),topic:store.get('yi.topic',''),q:'',lines:[],coins:null,done:null});
   let h='<section class="scroll"><h2 class="title">問事卜卦</h2>';
   if(s.done) return h+resultHTML(s.done)+'<p class="center" style="margin-top:20px"><button class="btn ghost" data-act="reset">再問一事</button></p></section>';
   const started=s.lines.length>0;
@@ -460,6 +471,9 @@ function askHTML(){
      '<li><b>同一件事不重複問</b>：不滿意就再卜，等於沒有問。情況有了新變化再問。</li>'+
      '</ol><p class="muted" style="margin:.3em 0 0">健康、法律、財務等大事，卦只能當作提醒，仍要請教專業人士。</p></details>'+
      '<textarea id="q" placeholder="例如：這個新專案現在適合推動嗎？"'+(started?' disabled':'')+'>'+esc(s.q)+'</textarea>'+
+     '<div class="row" style="margin:14px 0 0"><span class="muted">這次問的是</span><span class="seg">'+
+     '<button data-topic="" class="'+(!s.topic?'on':'')+'"'+(started?' disabled':'')+'>一般</button>'+
+     '<button data-topic="money" class="'+(s.topic==='money'?'on':'')+'"'+(started?' disabled':'')+'>理財</button></span></div>'+
      '<div class="row" style="margin:14px 0"><span class="seg">'+
      '<button data-mode="coin" class="'+(s.mode==='coin'?'on':'')+'"'+(started?' disabled':'')+'>擲銅錢</button>'+
      '<button data-mode="one" class="'+(s.mode==='one'?'on':'')+'"'+(started?' disabled':'')+'>一鍵抽卦</button></span></div>';
@@ -486,6 +500,10 @@ function resultHTML(r){
   h+='<div class="pair"><div class="one"><div class="lbl">本卦</div>'+hexHTML(g.bin,'m',mv)+'<div class="gn">'+nameZY(g)+'</div><div class="lbl">'+esc(g.full)+'</div></div>';
   if(z) h+='<div class="arrow">→</div><div class="one"><div class="lbl">之卦</div>'+hexHTML(z.bin,'m')+'<div class="gn">'+nameZY(z)+'</div><div class="lbl">'+esc(z.full)+'</div></div>';
   h+='</div>';
+  if(r.tp==='money'){
+    h+=moneyHTML(g,z?'本卦理財提醒（現況）・'+g.name:'理財提醒・'+g.name);
+    if(z) h+=moneyHTML(z,'之卦理財提醒（趨向）・'+z.name);
+  }
   h+=stepsHTML(r,g,mv,z);
   h+='<p class="orig center">'+zy(g.gua)+'</p><p class="plain">'+esc(g.guaB)+'</p>';
   mv.forEach(i=>{const y=g.yao[i]; h+='<div class="yaoitem mv"><div class="orig">'+zy(y.t)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
@@ -520,6 +538,11 @@ function glossHTML(){
   return '<p>吉凶的輕重大致是：<b>吉 › 无咎 › 悔 › 吝 › 厲 › 凶</b>。「悔」是往好的方向走，「吝」是往壞的方向走。</p>'+
     '<table class="pos">'+GLOSS.map(([k,v])=>'<tr><th>'+k+'</th><td>'+v+'</td></tr>').join('')+'</table>'+
     '<p class="muted">斷語都要連著前面的條件一起讀，例如「艱則无咎」是說「知道艱難而謹慎，才沒有過失」。</p>';
+}
+const MTAGS=['進取','穩健持有','觀望等待','收斂防守','檢討調整'];
+function moneyHTML(g,title){
+  const m=g.money; if(!m) return '';
+  return '<div class="mbox"><b>'+title+'</b><span class="mtag t'+MTAGS.indexOf(m.tag)+'">'+esc(m.tag)+'</span><br>'+esc(m.text)+'<div class="mw">'+esc(m.warn)+'</div></div>';
 }
 function stepsHTML(r,g,mv,z){
   const L=[];
@@ -808,7 +831,7 @@ function detailHTML(d){
     (g.img?'<div class="imgbox"><b>卦象</b>　上卦'+g.up+'為'+NAT[g.up]+'，下卦'+g.lo+'為'+NAT[g.lo]+'。'+esc(g.img)+'</div>':'');
   if(d.zn){const z=GUAS[d.zn-1]; h+='<p class="center muted">之卦：<button class="link" data-gua="'+z.n+'">'+esc(z.name)+'（'+esc(z.full)+'）</button></p>';}
   h+='<h3>卦辭</h3><p class="lead">整個卦的總斷語。先讀這裡，掌握這一卦的大方向與吉凶。</p>'+P(g.gua,g.guaB)+
-     '<div class="tipbox"><b>遇事提醒</b><br>'+esc(g.tip)+'</div>'+
+     '<div class="tipbox"><b>遇事提醒</b><br>'+esc(g.tip)+'</div>'+moneyHTML(g,'理財提醒')+
      '<details class="fold"><summary>常見斷語速查（吉、凶、悔、吝、无咎…）</summary>'+glossHTML()+'</details>'+
      '<h3>彖傳</h3><p class="lead">解釋卦辭：從卦的結構說明「為什麼」這樣斷。想知道道理時讀這段。</p>'+P(g.tuan,g.tuanB)+
      '<h3>大象傳</h3><p class="lead">從上下兩卦的自然景象，教人在這種處境下「該怎麼做」。最適合拿來當行動的指引。</p>'+P(g.xiang,g.xiangB)+
@@ -842,7 +865,7 @@ function histHTML(){
   if(!h.length) return s+'<p class="center muted">尚無紀錄。抽過的每日一卦與問事卜卦都會記在這裡。</p>'+io+'</section>';
   s+=h.map((r,i)=>{const g=GUAS[r.n-1], z=r.zn?GUAS[r.zn-1]:null;
     return '<div class="hist"><button class="cell" style="padding:6px 8px" data-hist="'+i+'">'+hexHTML(g.bin,'s',r.moving)+'</button>'+
-    '<div class="info"><div class="q"><span class="tag">'+esc(r.type)+'</span><b>'+esc(g.name)+'</b>'+(z?' → '+esc(z.name):'')+'</div>'+
+    '<div class="info"><div class="q"><span class="tag">'+esc(r.type)+'</span>'+(r.tp==='money'?'<span class="tag">理財</span>':'')+'<b>'+esc(g.name)+'</b>'+(z?' → '+esc(z.name):'')+'</div>'+
     '<div class="q">'+esc(r.q||'（未寫問題）')+'</div><div class="d">'+fmtTime(r.t)+(r.note?'　<span class="tag">有解讀</span>':'')+(r.after?'<span class="tag">已回顧</span>':'')+'</div></div>'+
     '<button class="btn ghost small" data-del="'+i+'">刪除</button></div>';}).join('');
   return s+io+'<p class="center"><button class="btn ghost small" data-act="clear">清空全部紀錄</button></p></section>';
@@ -855,6 +878,7 @@ main.addEventListener('click',e=>{
     const mv=b.dataset.mv?b.dataset.mv.split(',').filter(x=>x!=='').map(Number):[];
     openGua(+b.dataset.gua,{moving:mv,zn:b.dataset.zn?+b.dataset.zn:null,from:detail}); return;
   }
+  if(b.dataset.topic!=null){askState.topic=b.dataset.topic; store.set('yi.topic',askState.topic); keepQ(); render(); return;}
   if(b.dataset.mode){askState.mode=b.dataset.mode; store.set('yi.mode',askState.mode); keepQ(); render(); return;}
   if(b.dataset.hist!=null){const r=store.get('yi.hist',[])[+b.dataset.hist]; if(r){view='ask'; askState={mode:'coin',q:r.q||'',lines:[],coins:null,done:r}; render(); window.scrollTo(0,0);} return;}
   if(b.dataset.del!=null){
@@ -881,7 +905,7 @@ main.addEventListener('click',e=>{
   if(a==='daily'){const n=rnd(64)+1; store.set('yi.daily',{date:today(),n}); addHist({t:Date.now(),type:'每日',q:'',n,moving:[],zn:null}); render();}
   else if(a==='back'){detail=detail.from||null; render(); window.scrollTo(0,0);}
   else if(a==='reset'){askState=null; render();}
-  else if(a==='one'){keepQ(); const n=rnd(64)+1; const r={t:Date.now(),type:'問事',q:askState.q,n,moving:[],zn:null}; addHist(r); askState.done=r; render();}
+  else if(a==='one'){keepQ(); const n=rnd(64)+1; const r={t:Date.now(),type:'問事',q:askState.q,n,moving:[],zn:null}; if(askState.topic) r.tp=askState.topic; addHist(r); askState.done=r; render();}
   else if(a==='toss'){
     keepQ(); const s=askState; if(s.lines.length>=6) return;
     s.coins=[0,0,0].map(()=>rnd(2)?3:2); s.lines.push(s.coins[0]+s.coins[1]+s.coins[2]);
@@ -891,7 +915,7 @@ main.addEventListener('click',e=>{
         const bin=s.lines.map(v=>v%2?'1':'0').join('');
         const mv=s.lines.map((v,i)=>(v===6||v===9)?i:-1).filter(i=>i>=0);
         const g=BYBIN[bin], z=mv.length?BYBIN[flip(bin,mv)]:null;
-        const r={t:Date.now(),type:'問事',q:s.q,lines:s.lines.slice(),n:g.n,moving:mv,zn:z?z.n:null};
+        const r={t:Date.now(),type:'問事',q:s.q,lines:s.lines.slice(),n:g.n,moving:mv,zn:z?z.n:null}; if(s.topic) r.tp=s.topic;
         addHist(r); if(askState===s){s.done=r; if(view==='ask'&&!detail) render();}
       },900);
     }else render();
@@ -929,6 +953,7 @@ function importFile(f){
           moving:Array.isArray(r.moving)?r.moving.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[]};
         if(Array.isArray(r.lines)&&r.lines.length===6&&r.lines.every(v=>v>=6&&v<=9)) o.lines=r.lines;
         for(const f of ['note','after']) if(typeof r[f]==='string'&&r[f]) o[f]=r[f].slice(0,5000);
+        if(r.tp==='money') o.tp='money';
         cur.push(o); add++; }
       cur.sort((a,b)=>b.t-a.t); store.set('yi.hist',cur.slice(0,300)); if(!Array.isArray(j)){
         const okN=v=>Number.isInteger(v)&&v>=1&&v<=64;
