@@ -259,6 +259,20 @@ body.dark .pickrow button.on{background:#ece2cc; color:#1c1814} body.dark .pickr
 .mbox .mw{margin-top:6px; color:var(--ink2); font-size:15.5px}
 .mbox .mw::before{content:"該留意　"; color:var(--red); font-size:13px}
 body.dark .mbox>b{color:#e3c067}
+.xucard{border:1px solid var(--line); border-radius:4px; background:rgba(255,252,240,.55); padding:14px 12px; margin:12px 0}
+.xucard .xn{font-family:var(--kai); font-size:34px; line-height:1.9; margin-top:14px}
+.xucard .why{font-size:18px; line-height:1.8; margin:8px 0 4px}
+.xuch{margin:22px 0 0}
+.xuch h4{font-family:var(--kai); font-size:20px; margin:0; color:var(--red2); letter-spacing:.06em}
+.xuch .sum{margin:4px 0 8px; color:var(--ink2)}
+.xurow{display:flex; gap:10px; align-items:flex-start; padding:8px 4px; border-bottom:1px dashed var(--line); width:100%; background:none; border-left:0; border-right:0; border-top:0; text-align:left; font-family:inherit; color:inherit; line-height:1.7}
+.xurow.on{background:rgba(165,48,28,.09)}
+.xurow .l{flex:none; width:58px; text-align:center; font-family:var(--kai); font-size:17px; line-height:1.4}
+.xurow .l small{display:block; font-size:11px; color:var(--ink3); font-family:var(--song)}
+.xurow .r{flex:1; font-size:15.5px}
+.flow{display:flex; flex-wrap:wrap; gap:4px 2px; align-items:center; font-family:var(--kai); font-size:16px; margin:2px 0 6px}
+.flow span.a{color:var(--red); font-size:13px}
+body.dark .xucard{background:rgba(255,255,255,.05)}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -679,9 +693,62 @@ function sceneHTML(){
 
 /* 學習：入門／測驗 */
 function learnHTML(){
-  const seg='<div class="row" style="margin:4px 0 0"><span class="seg"><button data-lt="guide" class="'+(learnTab==='guide'?'on':'')+'">入門</button><button data-lt="mem" class="'+(learnTab==='mem'?'on':'')+'">記憶法</button><button data-lt="quiz" class="'+(learnTab==='quiz'?'on':'')+'">小測驗</button></span></div>';
-  return seg+(learnTab==='quiz'?quizHTML():learnTab==='mem'?memHTML():guideHTML());
+  const seg='<div class="row" style="margin:4px 0 0"><span class="seg"><button data-lt="guide" class="'+(learnTab==='guide'?'on':'')+'">入門</button><button data-lt="mem" class="'+(learnTab==='mem'?'on':'')+'">記憶法</button><button data-lt="xu" class="'+(learnTab==='xu'?'on':'')+'">卦序</button><button data-lt="quiz" class="'+(learnTab==='quiz'?'on':'')+'">小測驗</button></span></div>';
+  return seg+(learnTab==='quiz'?quizHTML():learnTab==='mem'?memHTML():learnTab==='xu'?xuHTML():guideHTML());
 }
+/* 卦序 */
+const seq={i:0};
+const XUCH=[
+ ['上經','一、天地開闢',1,2,'一切從天地開始。乾是天、是創始的力量，坤是地、是承載與生成。先有這一對，後面的萬物才有地方發生。'],
+ ['上經','二、從出生到成群',3,8,'萬物剛出生最艱難（屯），接著是幼稚無知（蒙），需要養育與等待（需）；有了資源就起爭執（訟），爭執擴大就動員群眾（師），群眾最後要有所親附（比）。這六卦像一個生命、一個團體從無到有的過程。'],
+ ['上經','三、積蓄、秩序與盛衰',9,16,'聚在一起就有積蓄（小畜），有了積蓄才講禮節秩序（履），秩序帶來通泰（泰）；但通久了必塞（否），要靠與人同心打開（同人），同心則大有收穫（大有），富有而能謙虛（謙），才有真正的安樂（豫）。'],
+ ['上經','四、追隨、整治與文飾',17,22,'安樂了就有人跟隨（隨），跟久了生出弊病要整治（蠱），整治好了才能壯大臨人（臨），壯大了才值得觀仰（觀）；觀仰之後要有所結合（噬嗑），結合又不能草率，還要加以文飾（賁）。'],
+ ['上經','五、剝落、復生與依附',23,30,'文飾過頭就剝落（剝），剝到盡頭又從底下回來（復）；回到正道就不妄為（无妄），然後能大有積蓄（大畜）、得到頤養（頤）；養足了做大事容易過度（大過），過度就陷落（坎），陷落了要找到依附（離）。上經到此結束。'],
+ ['下經','六、人倫的開始與進退',31,34,'下經從人事說起：男女相感（咸）而成夫婦，夫婦之道貴在長久（恆）；但沒有東西能久居原處，所以要懂得退（遯），退到底又轉為強盛（大壯）。'],
+ ['下經','七、進取、受傷與回家',35,40,'強盛了就前進（晉），前進難免受傷（明夷），受了傷回到家裡（家人）；家道困窮就彼此乖離（睽），乖離帶來艱難（蹇），艱難終有舒解的時候（解）。'],
+ ['下經','八、損益消長與聚散升沉',41,48,'一放鬆就有損失（損），損到極點轉為增益（益），益滿了就潰決（夬），決去舊的又有新的相遇（姤）；相遇而聚集（萃），聚集而上升（升），升個不停就受困（困），受困於上就回到最低處的井（井）。'],
+ ['下經','九、變革、立新與動靜',49,56,'井久了要更新（革），更新之後立起新的重器（鼎），主持重器的是長子，象徵震動（震）；動久了要停（艮），停久了再慢慢前進（漸），前進要有歸宿（歸妹）；得其所歸則盛大（豐），盛大到極點反而失去安居（旅）。'],
+ ['下經','十、由誠信到完成，再到未完成',57,64,'旅居無所容，只能謙順地進入（巽），被接納而喜悅（兌），喜悅之後鬱結消散（渙），消散不能無度，所以要節制（節）；有節制才有誠信（中孚），有信就去做而稍有過越（小過），多做一點事情就成了（既濟）。但事物沒有窮盡，所以最後以「還沒完成」作結（未濟）。']
+];
+function xuShape(n){
+  if(n===1) return '六十四卦的起點。';
+  const g=GUAS[n-1], p=GUAS[n-2];
+  if(n%2===1) return '卦形：從這一卦開始新的一對（第 '+n+'、'+(n+1)+' 卦）。';
+  return '卦形：'+(pairKind(p,g)==='zong'?'把前一卦「'+p.name+'」整個上下顛倒，就是這一卦。':'把前一卦「'+p.name+'」六爻陰陽全反，就是這一卦。');
+}
+function xuHTML(){
+  const g=GUAS[seq.i], prev=seq.i>0?GUAS[seq.i-1]:null, next=seq.i<63?GUAS[seq.i+1]:null;
+  const ch=XUCH.find(c=>g.n>=c[2]&&g.n<=c[3]);
+  let h='<section class="scroll"><h2 class="title">卦序</h2>'+
+  '<p>六十四卦的排列不是隨意的。古人在《序卦傳》裡把它說成一個連續的故事：每一卦都是從前一卦的情況發展出來的。弄懂這條線，六十四卦就不再是六十四個零散的名字。</p>'+
+  '<h3>先掌握兩條規則</h3>'+
+  '<table class="pos">'+
+  '<tr><th>意義上</th><td>下一卦與上一卦的關係只有兩種。一是<b>順著發展</b>：有了甲，自然帶出乙，例如幼稚（蒙）所以需要養育（需）。二是<b>物極必反</b>：甲到了盡頭就轉成相反的乙，例如通泰（泰）久了變閉塞（否）。</td></tr>'+
+  '<tr><th>卦形上</th><td>六十四卦兩兩成對，共三十二對。每對的後一卦，是前一卦上下顛倒；顛倒後不變的四對，則是陰陽全反。</td></tr>'+
+  '<tr><th>整體上</th><td>分成上下兩部：上經三十卦從天地講到萬物與社會的生成，下經三十四卦從男女夫婦講到人事的變化。</td></tr>'+
+  '</table>'+
+
+  '<h3>逐卦走一遍</h3>'+
+  '<p class="lead">按「下一卦」，一步一步看每一卦為什麼接在前一卦後面。</p>'+
+  '<div class="xucard"><p class="muted center" style="margin:0">'+ch[0]+'・'+ch[1]+'　第 '+g.n+' / 64 卦</p>'+
+    '<div class="eg" style="margin:6px 0">'+(prev?'<div class="center" style="opacity:.55">'+hexHTML(prev.bin,'m')+'<div style="font-family:var(--kai)">'+esc(prev.name)+'</div></div><div class="arrow" style="font-size:24px;color:var(--red)">→</div>':'')+
+    '<div class="center">'+hexHTML(g.bin,'')+'<div class="xn">'+nameZY(g)+'</div></div></div>'+
+    '<p class="why">'+esc(g.xu||'')+'</p><p class="muted" style="margin:0">'+xuShape(g.n)+'</p>'+
+    '<div class="row" style="margin-top:12px"><button class="btn ghost small" data-xu="prev"'+(prev?'':' disabled')+'>上一卦</button><button class="btn small" data-xu="next"'+(next?'':' disabled')+'>下一卦'+(next?'：'+esc(next.name):'')+'</button><button class="btn ghost small" data-gua="'+g.n+'">細讀</button></div></div>'+
+
+  '<h3>十段故事</h3>'+
+  '<p class="lead">把六十四卦分成十段來記，每段是一小段連貫的情節。點任一卦，上面的「逐卦走一遍」會跳到那一卦。</p>';
+  for(const c of XUCH){
+    const ns=[]; for(let n=c[2];n<=c[3];n++) ns.push(n);
+    h+='<div class="xuch"><h4>'+c[1]+'<span class="muted" style="font-family:var(--song); font-size:13px; letter-spacing:0">　'+c[0]+'・第 '+c[2]+'～'+c[3]+' 卦</span></h4>'+
+      '<div class="flow">'+ns.map((n,k)=>(k?'<span class="a">→</span>':'')+'<span>'+esc(GUAS[n-1].name)+'</span>').join('')+'</div>'+
+      '<p class="sum">'+c[4]+'</p>'+
+      ns.map(n=>{const x=GUAS[n-1]; return '<button class="xurow'+(n===g.n?' on':'')+'" data-xj="'+n+'"><span class="l">'+hexHTML(x.bin,'s')+'<br>'+esc(x.name)+'<small>第 '+n+' 卦</small></span><span class="r">'+esc(x.xu||'')+'</span></button>';}).join('')+'</div>';
+  }
+  h+='<h3>要留意的一點</h3><p>《序卦傳》是後人為既有的卦序所作的解釋，相傳出自孔門。六十四卦最初為什麼這樣排，其實沒有定論，出土的帛書本排法就不一樣。所以這條故事線最好當成幫助理解與記憶的線索，其中有幾處銜接比較勉強，不必強求每一步都有必然的道理。</p></section>';
+  return h;
+}
+
 /* 記憶法 */
 const mem={step:0,up:'坎',lo:'震',pair:0,xi:0}; let memTimer=null;
 function stopMem(){if(memTimer){clearInterval(memTimer); memTimer=null;}}
@@ -888,6 +955,8 @@ main.addEventListener('click',e=>{
   }
   if(b.dataset.lt){stopMem(); learnTab=b.dataset.lt; render(); return;}
   if(b.dataset.mem){memAct(b.dataset.mem); return;}
+  if(b.dataset.xu){seq.i=Math.max(0,Math.min(63,seq.i+(b.dataset.xu==='next'?1:-1))); const y=window.scrollY; render(); window.scrollTo(0,y); return;}
+  if(b.dataset.xj){seq.i=+b.dataset.xj-1; render(); const c=document.querySelector('.xucard'); if(c) c.scrollIntoView({block:'center'}); return;}
   if(b.dataset.pu||b.dataset.pl||b.dataset.pick||b.dataset.xi!=null){
     stopMem(); if(b.dataset.pu) mem.up=b.dataset.pu; if(b.dataset.pl) mem.lo=b.dataset.pl;
     if(b.dataset.pick){mem.up=b.dataset.pick[0]; mem.lo=b.dataset.pick[1];} if(b.dataset.xi!=null) mem.xi=+b.dataset.xi;
