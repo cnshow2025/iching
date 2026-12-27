@@ -273,6 +273,13 @@ body.dark .mbox>b{color:#e3c067}
 .flow{display:flex; flex-wrap:wrap; gap:4px 2px; align-items:center; font-family:var(--kai); font-size:16px; margin:2px 0 6px}
 .flow span.a{color:var(--red); font-size:13px}
 body.dark .xucard{background:rgba(255,255,255,.05)}
+.ptrow{display:flex; gap:10px; align-items:center; padding:8px 4px; border:0; border-bottom:1px dashed var(--line); width:100%; background:none; text-align:left; font-family:inherit; color:inherit; line-height:1.55}
+.ptrow .f{flex:none; width:44px; text-align:center}
+.ptrow .t b{font-family:var(--kai); font-size:18px; font-weight:400}
+.ptrow .t b em{font-style:normal; color:var(--red2)}
+.ptrow .t span{display:block; font-size:14.5px; color:var(--ink2)}
+.ptsum{background:rgba(165,48,28,.07); border-left:3px solid var(--red); padding:8px 12px; margin:10px 0 4px; font-size:15.5px}
+.pthead{font-family:var(--kai); font-size:19px; color:var(--red2); margin:16px 0 0; letter-spacing:.05em}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -329,6 +336,9 @@ function GUA(txt){
 function IMAGE(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.img=s.slice(k+1);}
 }
+function SHORT(txt){
+  for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const k=s.indexOf('|'); const g=GUAS[+s.slice(0,k)-1]; if(g) g.sh=s.slice(k+1);}
+}
 function MONEY(txt){
   for(const raw of txt.split('\n')){const s=raw.trim(); if(!s) continue; const p=s.split('|'); const g=GUAS[+p[0]-1]; if(g) g.money={tag:p[1],text:p[2],warn:p[3]};}
 }
@@ -355,6 +365,7 @@ function STORY(txt){
 <script src="data/xugua.js"></script>
 <script src="data/names.js"></script>
 <script src="data/money.js"></script>
+<script src="data/short.js"></script>
 <script>
 /* ---------- 工具 ---------- */
 const $=s=>document.querySelector(s);
@@ -750,7 +761,7 @@ function xuHTML(){
 }
 
 /* 記憶法 */
-const mem={step:0,up:'坎',lo:'震',pair:0,xi:0}; let memTimer=null;
+const mem={step:0,up:'坎',lo:'震',pair:0,xi:0,pt:'乾'}; let memTimer=null;
 function stopMem(){if(memTimer){clearInterval(memTimer); memTimer=null;}}
 const SIXIANG={'11':'太陽','10':'少陰','01':'少陽','00':'太陰'};
 const XIAOXI=[[24,'十一月','冬至，一陽生'],[19,'十二月','二陽'],[11,'正月','三陽，立春'],[34,'二月','四陽'],[43,'三月','五陽'],[1,'四月','六陽全滿'],[44,'五月','夏至，一陰生'],[33,'六月','二陰'],[12,'七月','三陰，立秋'],[20,'八月','四陰'],[23,'九月','五陰'],[2,'十月','六陰全滿']];
@@ -758,6 +769,27 @@ const SONG=[[1,2,3,4,5,6,7,'，',8,9,'兮',10,11,12,'。'],[13,14,15,16,17,'，'
 function levelBins(n){let a=['']; for(let i=0;i<n;i++) a=a.flatMap(x=>[x+'1',x+'0']); return a;}
 function triHL(k,idx){return '<span class="hex t">'+TRI[k].split('').map((c,i)=>'<span class="yao'+(i===idx?' hl':'')+'">'+(c==='1'?'<i></i>':'<i></i><i></i>')+'</span>').join('')+'</span>';}
 function pairKind(a,b){return a.bin.split('').reverse().join('')===b.bin?'zong':'cuo';}
+const TRISUM={
+ 乾:['剛健、主動、往上走','強的一方在外面、在高處，而且愈走愈遠，下面的要小心應對，所以多是謹慎、退讓、不通（履、訟、遯、否）。','實力藏在裡面、往上頂，所以多是蓄積、壯大、成事（需、小畜、大畜、大壯、大有、泰）。'],
+ 兌:['喜悅、交流、澤水','澤水在上面，多講匯聚與滿溢，水多了就要有出路（萃、夬、困、革、大過、隨、咸）。','喜悅在裡面、澤在低處，承接並滋潤上面的東西，多講內心和悅地應對（履、臨、節、損、歸妹、睽、中孚）。'],
+ 離:['光明、依附、火往上','光明在外面、在高處，照得遠，多講顯耀與看得清楚（大有、晉、鼎、噬嗑、旅、睽、未濟）。','光明在裡面，內心明白，外面再配上不同的行動（同人、革、豐、賁、家人、明夷、既濟）。'],
+ 震:['發動、奮起、雷','行動顯現在外，聲勢外放，多講盛大與舒發（大壯、豐、恆、解、豫、歸妹、小過）。','動力從底下、從內部發起，是事情的開端（屯、復、隨、益、噬嗑、无妄、頤）。'],
+ 巽:['順從、滲入，是風也是木','風在外面吹行，影響由上而下擴散開來（觀、渙、家人、益、小畜、漸、中孚）。','順從在內，或是木在下面往上長、在下面承托（升、井、鼎、恆、蠱、姤、大過）。'],
+ 坎:['險難、陷落、水往下','險在前面、在外面，還沒進去，重點是等待與準備（需、屯、蹇、比、井、節、既濟）。','險在裡面，已經身在其中，重點是脫困與化解（訟、師、困、渙、解、蒙、未濟）。'],
+ 艮:['停止、安定、山','上面被擋住、止住，多講蓄積、停頓與養（大畜、蒙、蠱、賁、剝、頤、損）。','根基穩、內心安止，外面再有所動作（謙、漸、旅、咸、蹇、遯、小過）。'],
+ 坤:['柔順、承載、地','地在上面是把東西含藏在裡面：外表柔順，裡面藏著實力或光明（謙、師、明夷、復、升、泰、臨）。','基礎是柔順的大地，上面的東西顯露在地面，多講顯現與聚散（比、萃、豫、觀、晉、剝、否）。']
+};
+function hexPart(bin,from){return '<span class="hex s">'+bin.split('').map((c,i)=>'<span class="yao'+(i>=from&&i<from+3?' hl':'')+'">'+(c==='1'?'<i></i>':'<i></i><i></i>')+'</span>').join('')+'</span>';}
+function ptHTML(){
+  const k=mem.pt, ks=['乾','兌','離','震','巽','坎','艮','坤'], S=TRISUM[k];
+  const row=(g,from)=>'<button class="ptrow" data-gua="'+g.n+'"><span class="f">'+hexPart(g.bin,from)+'</span><span class="t"><b>'+(g.up===g.lo?NAT[g.up]+'＋'+NAT[g.lo]:(g.up===k?'<em>'+NAT[g.up]+'</em>':NAT[g.up])+'＋'+(g.lo===k?'<em>'+NAT[g.lo]+'</em>':NAT[g.lo]))+'＝'+esc(g.name)+'</b><span>'+esc(g.sh||'')+'</span></span></button>';
+  return '<div class="pickrow">'+ks.map(x=>'<button data-pt="'+x+'" class="'+(k===x?'on':'')+'">'+hexHTML(TRI[x],'s')+'<span>'+x+NAT[x]+'</span></button>').join('')+'</div>'+
+    '<p class="center" style="font-family:var(--kai); font-size:20px; margin:4px 0">'+k+'（'+NAT[k]+'）：'+S[0]+'</p>'+
+    '<div class="pthead">'+NAT[k]+'在上面（上卦是'+k+'）</div><div class="ptsum">'+S[1]+'</div>'+
+    ks.map(lo=>row(BYBIN[TRI[lo]+TRI[k]],3)).join('')+
+    '<div class="pthead">'+NAT[k]+'在下面（下卦是'+k+'）</div><div class="ptsum">'+S[2]+'</div>'+
+    ks.map(up=>row(BYBIN[TRI[k]+TRI[up]],0)).join('');
+}
 function memHTML(){
   const st=mem.step;
   let tree='<div class="tree"><div class="cap">太極：一切的起點，還沒有分陰陽</div>';
@@ -775,7 +807,7 @@ function memHTML(){
   const a=GUAS[mem.pair*2], b=GUAS[mem.pair*2+1], kind=pairKind(a,b);
   const x=XIAOXI[mem.xi], xg=GUAS[x[0]-1];
   return '<section class="scroll"><h2 class="title">記憶法</h2>'+
-  '<p>六十四卦很有規律，不必一卦一卦硬背。下面六個方法，由八卦到六十四卦，都可以動手操作。</p>'+
+  '<p>六十四卦很有規律，不必一卦一卦硬背。下面七個方法，由八卦到六十四卦，都可以動手操作。</p>'+
 
   '<h3>一、八卦是「一分為二」分出來的</h3>'+
   '<p class="lead">由下往上，每加一爻就分成陽、陰兩種：一爻有 2 種，兩爻有 4 種，三爻有 8 種，就是八卦。按「下一步」看它怎麼長出來。</p>'+
@@ -796,7 +828,11 @@ function memHTML(){
       return '<td class="'+(on?'on':up===mem.up?'hlc':lo===mem.lo?'hlr':'')+'"><button data-pick="'+up+lo+'">'+esc(c.name)+'</button></td>';}).join('')+'</tr>').join('')+'</table>'+
   '<p class="muted">表格橫排是上卦、直排是下卦，點任一格可以選到那一卦。對角線上的八個是上下相同的「八純卦」。</p>'+
 
-  '<h3>四、兩兩成對，只要記三十二組</h3>'+
+  '<h3>四、固定一個卦，配上另外八個</h3>'+
+  '<p class="lead">一次只記一組：選定一個基本卦，看它在上面時配八卦是哪八個卦，換到下面又是哪八個。上卦是外面、對方、後來；下卦是裡面、自己、起初。所以同樣兩個卦上下對調，意思往往相反。紅色的三爻是你選的那個卦，點任一列可以細讀。</p>'+ptHTML()+
+  '<p class="muted">每組開頭的紅框是這個卦在上、在下時的大致傾向，是幫助記憶的歸納，個別的卦會有例外。</p>'+
+
+  '<h3>五、兩兩成對，只要記三十二組</h3>'+
   '<p class="lead">卦序裡每兩卦是一對：後一卦是前一卦整個上下顛倒（綜卦）；顛倒後還是自己的，就改成六爻陰陽全反（錯卦）。按「翻轉」看前一卦怎麼變成後一卦。</p>'+
   '<p class="center" style="margin:6px 0 0">第 '+(mem.pair+1)+' / 32 對：第 '+a.n+'、'+b.n+' 卦</p>'+
   '<div class="flipbox"><div class="side"><span id="flipper" data-kind="'+kind+'">'+hexHTML(a.bin,'')+'</span></div></div>'+
@@ -804,14 +840,14 @@ function memHTML(){
   '<div class="row" style="margin-top:10px"><button class="btn ghost small" data-mem="pair-">上一對</button><button class="btn small" data-mem="flip">翻轉</button><button class="btn ghost small" data-mem="pair+">下一對</button></div>'+
   '<p class="muted">三十二對中，二十八對是上下顛倒；乾坤、頤大過、坎離、中孚小過這四對顛倒後不變，所以是陰陽全反。</p>'+
 
-  '<h3>五、十二消息卦：陽爻的生長與消退</h3>'+
+  '<h3>六、十二消息卦：陽爻的生長與消退</h3>'+
   '<p class="lead">有十二個卦特別整齊：陽爻從最下面一爻一爻往上長，長滿是乾；然後陰爻再一爻一爻長上來，滿了是坤。古人用它對應一年十二個月（農曆）。</p>'+
   '<div class="eg">'+hexHTML(xg.bin,'')+'<div><div class="guahead" style="margin:0"><div class="nm" style="font-size:36px">'+nameZY(xg)+'</div></div><div class="brace" style="line-height:1.8">農曆'+x[1]+'<br>'+x[2]+'</div><button class="btn ghost small" data-gua="'+xg.n+'">細讀此卦</button></div></div>'+
   '<div class="xirow">'+XIAOXI.map((y,i)=>'<button data-xi="'+i+'" class="'+(i===mem.xi?'on':'')+'">'+hexHTML(GUAS[y[0]-1].bin,'s')+GUAS[y[0]-1].name+'</button>').join('')+'</div>'+
   '<div class="row"><button class="btn ghost small" data-mem="xi-">上個月</button><button class="btn small" data-mem="playxi">播放一年</button><button class="btn ghost small" data-mem="xi+">下個月</button></div>'+
   '<p class="muted">順序：復、臨、泰、大壯、夬、乾（陽長）；姤、遯、否、觀、剝、坤（陰長）。</p>'+
 
-  '<h3>六、卦名次序歌</h3>'+
+  '<h3>七、卦名次序歌</h3>'+
   '<p class="lead">宋代朱熹把六十四卦的順序編成七字一句的歌訣，背熟就記住了卦序。點卦名可以前往該卦。</p>'+
   '<div class="song">'+SONG.map(L=>{const k=L.findIndex(t=>typeof t==='string'&&t[0]==='，'), f=t=>typeof t==='number'?'<button class="link" data-gua="'+t+'">'+nameZY(GUAS[t-1])+'</button>':t;
     return '<div><span style="display:inline-block">'+L.slice(0,k+1).map(f).join('')+'</span><span style="display:inline-block">'+L.slice(k+1).map(f).join('')+'</span></div>';}).join('')+'</div>'+
@@ -957,6 +993,7 @@ main.addEventListener('click',e=>{
   if(b.dataset.mem){memAct(b.dataset.mem); return;}
   if(b.dataset.xu){seq.i=Math.max(0,Math.min(63,seq.i+(b.dataset.xu==='next'?1:-1))); const y=window.scrollY; render(); window.scrollTo(0,y); return;}
   if(b.dataset.xj){seq.i=+b.dataset.xj-1; render(); const c=document.querySelector('.xucard'); if(c) c.scrollIntoView({block:'center'}); return;}
+  if(b.dataset.pt){mem.pt=b.dataset.pt; const y=window.scrollY; render(); window.scrollTo(0,y); return;}
   if(b.dataset.pu||b.dataset.pl||b.dataset.pick||b.dataset.xi!=null){
     stopMem(); if(b.dataset.pu) mem.up=b.dataset.pu; if(b.dataset.pl) mem.lo=b.dataset.pl;
     if(b.dataset.pick){mem.up=b.dataset.pick[0]; mem.lo=b.dataset.pick[1];} if(b.dataset.xi!=null) mem.xi=+b.dataset.xi;
