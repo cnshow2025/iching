@@ -280,6 +280,13 @@ body.dark .xucard{background:rgba(255,255,255,.05)}
 .ptrow .t span{display:block; font-size:14.5px; color:var(--ink2)}
 .ptsum{background:rgba(165,48,28,.07); border-left:3px solid var(--red); padding:8px 12px; margin:10px 0 4px; font-size:15.5px}
 .pthead{font-family:var(--kai); font-size:19px; color:var(--red2); margin:16px 0 0; letter-spacing:.05em}
+.layer{border:1px solid var(--line); border-radius:4px; background:rgba(255,252,240,.5); padding:10px 12px; margin:10px 0}
+.layer>b{font-family:var(--kai); font-size:18px; color:var(--red2); letter-spacing:.06em}
+.layer p{margin:.35em 0}
+.layer ul{margin:.3em 0; padding-left:1.3em}
+.layer li{margin:.25em 0}
+.layer .k{font-family:var(--kai); color:var(--ink)}
+body.dark .layer{background:rgba(255,255,255,.05)}
 .hide{display:none!important}
 footer{text-align:center; color:var(--ink3); font-size:12.5px; padding:0 14px 26px}
 </style>
@@ -568,6 +575,38 @@ const MTAGS=['進取','穩健持有','觀望等待','收斂防守','檢討調整
 function moneyHTML(g,title){
   const m=g.money; if(!m) return '';
   return '<div class="mbox"><b>'+title+'</b><span class="mtag t'+MTAGS.indexOf(m.tag)+'">'+esc(m.tag)+'</span><br>'+esc(m.text)+'<div class="mw">'+esc(m.warn)+'</div></div>';
+}
+const TRI_IN={乾:'自己剛健、有實力、想主動',坤:'自己柔順、肯配合、能承擔',震:'自己有動力、想要發動',巽:'自己謙順、一點一點滲入',坎:'自己心裡有憂慮，或已身陷難處',離:'自己內心明白、看得清楚',艮:'自己沉得住氣、能停能守',兌:'自己心情和悅、樂於交流'};
+const TRI_OUT={乾:'外在環境或對方強勢、高高在上',坤:'外在環境平順寬厚、肯接納',震:'外面有震動，事情正在發動',巽:'外面是漸進的影響，風向在變',坎:'外面有險阻，前路不平',離:'外面光明，事情攤在陽光下',艮:'外面有阻擋，被止住了',兌:'外面氣氛和悅，有往來交流'};
+function layersHTML(g,d){
+  const lab=i=>g.yao[i].t.split('：')[0], first=t=>{const k=t.indexOf('。'); return k>0?t.slice(0,k+1):t;};
+  const mv=(d&&d.moving)||[], z=d&&d.zn?GUAS[d.zn-1]:null;
+  const ok=[],no=[]; for(let i=0;i<6;i++) ((i%2===0)===(g.bin[i]==='1')?ok:no).push(lab(i));
+  const pairs=[[0,3],[1,4],[2,5]].map(([a,b])=>({a,b,y:g.bin[a]!==g.bin[b]})), yn=pairs.filter(p=>p.y).length;
+  let h='<h3>逐層解析</h3><p class="lead">把這一卦照四個層次拆開來看：內外、階段、位置與呼應、變化。卜卦後從結果頁點進來，第四層會顯示你這次的動爻與之卦。</p>';
+  h+='<div class="layer"><b>第一層　內與外</b>'+
+     '<p><span class="k">下卦'+g.lo+'（'+NAT[g.lo]+'）是內：</span>'+TRI_IN[g.lo]+'。</p>'+
+     '<p><span class="k">上卦'+g.up+'（'+NAT[g.up]+'）是外：</span>'+TRI_OUT[g.up]+'。</p>'+
+     '<p><span class="k">合起來：</span>'+esc(g.img||g.sh||'')+'</p></div>';
+  h+='<div class="layer"><b>第二層　六個階段</b><p class="muted" style="margin:0">由下往上，是這個處境從開始到盡頭的過程。</p><ul>'+
+     g.yao.map((y,i)=>'<li'+(mv.includes(i)?' style="color:var(--red2)"':'')+'><span class="k">'+lab(i)+'（'+['開始','站穩','轉折','新局','主位','盡頭'][i]+'）</span>　'+esc(first(y.b))+(mv.includes(i)?'【動爻】':'')+'</li>').join('')+'</ul></div>';
+  h+='<div class="layer"><b>第三層　位置與呼應</b>'+
+     '<p><span class="k">當位：</span>'+(ok.length?ok.join('、'):'沒有')+(no.length?'；<span class="k">不當位：</span>'+no.join('、'):'')+'。'+
+       (ok.length===6?'六爻全部當位，各就各位，所以是「已經完成」的狀態。':ok.length===0?'六爻全部不當位，一切還沒就位，所以是「尚未完成」的狀態。':ok.length>=4?'多數的爻做的事與位置相稱。':ok.length<=2?'多數的爻位置與身分不相稱，行事要格外謹慎。':'')+'</p>'+
+     '<p><span class="k">得中：</span>'+lab(1)+'在下卦正中，'+lab(4)+'在上卦正中，通常是全卦最穩妥的兩爻。</p>'+
+     '<p><span class="k">呼應：</span>'+pairs.map(p=>lab(p.a)+'與'+lab(p.b)+(p.y?'相應':'不應')).join('；')+'。'+
+       (yn===3?'三組全部相應，內外上下都有人配合。':yn===0?'三組都不相應，內外各行其是，凡事要靠自己。':yn===2?'大部分有呼應，找得到配合的對象。':'只有一組相應，助力有限，要認清誰是能配合的人。')+'</p>'+
+     '<p class="muted" style="margin:0">這些是判斷的線索，每一爻的吉凶仍以上面的爻辭為準。</p></div>';
+  h+='<div class="layer"><b>第四層　變化</b>';
+  if(mv.length&&z){
+    h+='<p>這次的動爻是<span class="k">'+mv.map(lab).join('、')+'</span>，陰陽互換後變成<span class="k">'+esc(z.name)+'卦</span>（'+esc(z.full)+'）：'+esc(z.sh||'')+'。</p>'+
+       '<p><span class="k">趨向：</span>'+esc(z.tip)+'</p><p><button class="link" data-gua="'+z.n+'">細讀之卦「'+esc(z.name)+'」</button></p>';
+  }else{
+    h+='<p>任何一爻由陽變陰或由陰變陽，就成為另一卦，代表事情在那個階段起了變化之後的走向：</p><ul>'+
+       [0,1,2,3,4,5].map(i=>{const t=BYBIN[flip(g.bin,[i])]; return '<li><span class="k">'+lab(i)+'變</span> → <button class="link" data-gua="'+t.n+'">'+esc(t.name)+'</button>　<span class="muted">'+esc(t.sh||'')+'</span></li>';}).join('')+'</ul>';
+  }
+  h+='</div><div class="layer"><b>綜合起來</b><p>'+esc(g.tip)+'</p></div>';
+  return h;
 }
 function stepsHTML(r,g,mv,z){
   const L=[];
@@ -942,6 +981,7 @@ function detailHTML(d){
   g.yao.forEach((y,i)=>{h+='<div class="yaoitem'+(mv.includes(i)?' mv':'')+'">'+(mv.includes(i)?'<span class="tag">動爻</span>':'')+
     '<div class="orig">'+zy(y.t)+'</div>'+yaoMeta(g,i)+'<div class="xiao">象曰：'+zy(y.x)+'</div><div class="plain">'+esc(y.b)+'</div></div>';});
   if(g.yong) h+='<div class="yaoitem"><div class="orig">'+zy(g.yong.t)+'</div><div class="xiao">象曰：'+zy(g.yong.x)+'</div><div class="plain">'+esc(g.yong.b)+'</div></div>';
+  h+=layersHTML(g,d);
   h+='<h3>名家心得</h3><p class="lead">歷代注家怎麼理解這一卦，幫你把原文連到為人處事的道理。</p>'+g.xin.split('\n').map(p=>'<p>'+esc(p)+'</p>').join('')+
      '<p class="muted">以上為融匯王弼、孔穎達、程頤、朱熹、王夫之等歷代注家觀點後的白話整理，非逐字引文。</p>'+
      (g.story?'<h3>歷史典故</h3><p class="lead">用一個故事體會這一卦說的處境。</p><p><b style="font-family:var(--kai);font-size:19px">'+esc(g.story.title)+'</b></p><p>'+esc(g.story.text)+'</p>':'')+
